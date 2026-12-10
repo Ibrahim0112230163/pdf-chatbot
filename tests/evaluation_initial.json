@@ -1,0 +1,609 @@
+{
+  "mode": "preview",
+  "metric": "expected evidence/numeric output and citation coverage; not LLM answer accuracy",
+  "passed": 21,
+  "total": 28,
+  "results": [
+    {
+      "id": "text1",
+      "category": "text",
+      "question": "What is supervised learning?",
+      "expected": "Learning from labelled examples with correct targets.",
+      "contains": [
+        "labelled",
+        "targets"
+      ],
+      "page": 6,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nLearning problems are classified by the kind of feedback the algorithm receives during training.\n\nDefinition 1.3.1 (Supervised learning). Supervised learning is learning from labelled data: the algorithm sees examples together with their correct targets and learns a mapping from features to targets that can be applied to new, unlabelled cases.\n\nRegression and classification. A supervised problem is a regression problem when the target is a continuous quantity, such as a price, a temperature or a waiting time. It is a classification problem when the target is one of a fixed set of categories, such as “spam / not spam” or the digit shown in an image. Classification with exactly two categories is called binary; with more than two, multiclass.\n\nDefinition 1.3.2 (Unsupervised learning). Unsupervised learning is learning from data that carry no targets. The algorithm searches for structure on its own—groups of similar examples, simpler descriptions of the data, or unusual cases that do not fit the general pattern.\n\nDefinition 1.3.3 (Reinforcement learning). Reinforcement learning is learning by interaction. An agent takes actions in an environment, receives numerical rewards or penalties as consequences, and gradually learns a strategy, called a policy, that maximises its total reward over time. It is never told the correct action directly.\n\nSelf-supervised learning. Self-supervised learning creates training targets automatically from the structure of unlabelled data—for example, hiding a word in a sentence and asking the",
+        "sources": [
+          {
+            "section": "1.3 Types of Learning",
+            "page": 6,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "text2",
+      "category": "text",
+      "question": "What is overfitting?",
+      "expected": "Learning noise and quirks of the training sample, performing worse on new data.",
+      "contains": [
+        "noise",
+        "training"
+      ],
+      "page": 16,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nLearning curve. A learning curve plots training and validation error against training time or the amount of training data. The size and trend of the gap between the two curves reveal whether a model is underfitting or overfitting.\n\nEarly stopping. Early stopping halts iterative training at the point where validation error stops improving and keeps the best model seen so far. It is a simple and highly effective way to prevent overfitting (Figure 5.5.1).",
+        "sources": [
+          {
+            "section": "5.5 Diagnosing Problems",
+            "page": 27,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "text3",
+      "category": "text",
+      "question": "What is data leakage?",
+      "expected": "Training receives evaluation information or information unavailable at prediction time.",
+      "contains": [
+        "prediction time",
+        "training"
+      ],
+      "page": 24,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nTraining set. The training set is the portion of the data used to fit the model’s parameters. The model is allowed to see and adapt to every example in it.\n\nValidation set. The validation set is a separate portion of the data, not used for fitting, that is used to compare candidate models and choose hyperparameters. Because decisions are made by looking at it, it gradually becomes less reliable as an estimate of true performance.\n\nDefinition 5.1.1 (Test set). The test set is a final portion of the data, kept completely untouched until all modelling decisions have been made, and used exactly once to estimate how the chosen model will perform on genuinely new data.\n\nDefinition 5.1.2 (Data leakage). Data leakage occurs when information that would not be available at prediction time, or information from the evaluation data, finds its way into training. Leakage makes a model appear far better than it really is. A classic example is calculating feature averages for scaling on the full dataset before splitting it.\n\nAvoid data leakage Every step that learns anything from data—scaling, filling missing values, selecting features—must be fitted on the training portion only and then applied unchanged to validation and test data. For time-ordered data, always train on the past and evaluate on the future.",
+        "sources": [
+          {
+            "section": "5.1 Splitting the Data",
+            "page": 24,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "text4",
+      "category": "text",
+      "question": "What is dropout?",
+      "expected": "Randomly switch off units during training to reduce reliance on individual units.",
+      "contains": [
+        "randomly",
+        "units"
+      ],
+      "page": 41,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nResidual connection. A residual (or skip) connection adds a layer’s input directly to its output, so that the layer only needs to learn a correction. Residual connections make it possible to train networks with hundreds of layers.\n\nDefinition 8.4.1 (Dropout). Dropout is a regularisation technique that randomly switches off a fraction of the units during each training step, forcing the network not to rely on any single unit. All units are used when making predictions.\n\nData augmentation. Data augmentation creates additional training examples by applying realistic transformations to existing ones—flipping, cropping or recolouring images, or adding noise to audio—so that the model learns to ignore variations that do not change the correct answer.",
+        "sources": [
+          {
+            "section": "8.4 Training Networks Well",
+            "page": 41,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "text5",
+      "category": "text",
+      "question": "What is Laplace smoothing?",
+      "expected": "Add imaginary counts to prevent zero probabilities.",
+      "contains": [
+        "count",
+        "zero"
+      ],
+      "page": 31,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\n• Laplace smoothing prevents unseen values from vetoing a class.",
+        "sources": [
+          {
+            "section": "6.2 Naïve Bayes",
+            "page": 32,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "table1",
+      "category": "table",
+      "question": "Which algorithms are slow to scale to big data?",
+      "expected": "k-nearest neighbours and kernel SVM, Table A.1.1.",
+      "contains": [
+        "k-nearest",
+        "Kernel SVM",
+        "slow"
+      ],
+      "label": "Table A.1.1",
+      "page": 47,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nTable A.1.1. A practical guide to the algorithms in this book.\nAlgorithm | Interpretability | Needs scaling | Scales to big data | Best suited for\n--- | --- | --- | --- | ---\nLinear / logistic regression | high | yes | yes | baselines, explanation, many sparse features\nk-nearest neighbours (k-NN) | medium | yes | slow | small, low-dimensional data\nNaïve Bayes | medium | no | yes | text classification\nDecision tree | high | no | yes | readable rules, mixed feature types\nRandom forest | medium | no | yes | robust default for tables\nGradient boosting | low | no | yes | highest accuracy on tables\nKernel SVM | low | yes | slow | medium-sized, high-dimensional data\nNeural network | low | yes | yes | images, audio, text, very large data",
+        "sources": [
+          {
+            "section": "A.1 Algorithm Selection Guide",
+            "page": 47,
+            "type": "table",
+            "label": "Table A.1.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "table2",
+      "category": "table",
+      "question": "Does ridge regression set weights to exactly zero?",
+      "expected": "Table 3.5.1 says no for ridge and yes for lasso.",
+      "contains": [
+        "Ridge",
+        "Lasso",
+        "Sets weights exactly to zero",
+        "no | no | yes"
+      ],
+      "label": "Table 3.5.1",
+      "page": 18,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nDefinition 3.5.1 (Regularisation). Regularisation is any technique that discourages a model from becoming unnecessarily complex, usually by adding a penalty for large weights to the training objective. It accepts a small increase in bias in exchange for a larger reduction in variance.\n\nRidge regression. Ridge regression adds a penalty proportional to the sum of the squared weights. It shrinks all weights smoothly towards zero, stabilises the model when features are strongly correlated, but rarely sets any weight exactly to zero.",
+        "sources": [
+          {
+            "section": "3.5 Regularisation",
+            "page": 17,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "table3",
+      "category": "table",
+      "question": "In Table 7.2.1, which method trains learners in parallel?",
+      "expected": "Bagging/random forest trains independently in parallel; gradient boosting is sequential.",
+      "contains": [
+        "random forest",
+        "independently, in parallel",
+        "one after another"
+      ],
+      "label": "Table 7.2.1",
+      "page": 35,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nTable 7.2.1. Bagging versus boosting.\nProperty | Bagging / random forest | Gradient boosting\n--- | --- | ---\nHow learners are trained | independently, in parallel | one after another\nTypical base learner | deep trees | shallow trees\nMainly reduces | variance | bias\nRisk of overfitting | low | higher; needs early stopping\nKey settings | number of trees, features per split | number of trees, depth, learning rate",
+        "sources": [
+          {
+            "section": "7.2 Ensemble Methods",
+            "page": 35,
+            "type": "table",
+            "label": "Table 7.2.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "table4",
+      "category": "table",
+      "question": "In Table 8.2.1, which activation has probabilities that sum to 1?",
+      "expected": "Softmax output range 0 to 1, sums to 1.",
+      "contains": [
+        "Softmax",
+        "sums to 1"
+      ],
+      "label": "Table 8.2.1",
+      "page": 40,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nTable 8.2.1. Activation functions at a glance.\nName | Output range | Typical role and notes\n--- | --- | ---\nSigmoid | 0 to 1 | output for binary classification; saturates\ntanh | −1 to 1 | centred on zero; saturates; common in recurrent nets\nReLU | 0 upwards | default for hidden layers; fast and simple\nLeaky ReLU | all values | small slope for negatives avoids dead units\nSoftmax | 0 to 1, sums to 1 | output layer for multiclass classification",
+        "sources": [
+          {
+            "section": "8.2 Activation Functions",
+            "page": 40,
+            "type": "table",
+            "label": "Table 8.2.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "table5",
+      "category": "table",
+      "question": "In Table 5.5.1, what does low training error and high validation error mean?",
+      "expected": "Overfitting; regularisation, simpler models, more data, early stopping or augmentation may help.",
+      "contains": [
+        "Overfitting",
+        "regularisation"
+      ],
+      "label": "Table 5.5.1",
+      "page": 28,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nTable 5.5.1. Reading training and validation errors.\nTraining error | Validation error | Diagnosis | Remedies\n--- | --- | --- | ---\nHigh | High | Underfitting (high bias) | richer features, more flexible model, less regularisation, longer training\nLow | High | Overfitting (high variance) | more data, regularisation, simpler model, early stopping, augmentation\nLow | Low and close | Good fit | confirm once on the test set",
+        "sources": [
+          {
+            "section": "5.5 Diagnosing Problems",
+            "page": 28,
+            "type": "table",
+            "label": "Table 5.5.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure1",
+      "category": "figure",
+      "question": "Loan tree: income above 40k, debt ratio 0.5. Approve?",
+      "expected": "Reject; high-income branch then debt ratio above 0.45.",
+      "contains": [
+        "Reject",
+        "0.45"
+      ],
+      "label": "Figure 7.1.1",
+      "page": 33,
+      "passed": true,
+      "response": {
+        "answer": "Reject. Income above 40k → debt ratio above 0.45? Yes (0.5) → Reject.",
+        "sources": [
+          {
+            "section": "7.1 Decision Trees",
+            "page": 33,
+            "type": "figure",
+            "label": "Figure 7.1.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure2",
+      "category": "figure",
+      "question": "Figure 8.1.1: how many input units, hidden units and outputs?",
+      "expected": "3 inputs, 4 units in each of two hidden layers, 2 outputs.",
+      "contains": [
+        "3 input",
+        "4 units",
+        "2 output"
+      ],
+      "label": "Figure 8.1.1",
+      "page": 39,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nFigure 8.1.1. A fully connected network with three inputs, two hidden layers of four units, and two outputs. Every arrow carries its own learned weight—46 parameters in all, including biases.\nFully connected network: 3 input units → 4 units in hidden layer 1 → 4 units in hidden layer 2 → 2 output units. There are 36 connection weights and 10 biases, 46 trainable parameters total. Calculation: (3×4+4)+(4×4+4)+(4×2+2)=46.",
+        "sources": [
+          {
+            "section": "8.1 From Neurons to Networks",
+            "page": 39,
+            "type": "figure",
+            "label": "Figure 8.1.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure3",
+      "category": "figure",
+      "question": "In Figure 5.3.1, which classifier has higher AUC?",
+      "expected": "k-NN (k=15): AUC 0.95 versus logistic regression 0.86.",
+      "contains": [
+        "0.95",
+        "0.86",
+        "k-NN"
+      ],
+      "label": "Figure 5.3.1",
+      "page": 27,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nFigure 5.3.1. ROC curves for two classifiers on the same test data.\nROC plot: horizontal false positive rate, vertical true positive rate. Orange k-NN with k = 15 has AUC 0.95; blue logistic regression has AUC 0.86. k-NN ranks better in this example. The dashed diagonal is random guessing.",
+        "sources": [
+          {
+            "section": "5.3 Measuring Classification Performance",
+            "page": 27,
+            "type": "figure",
+            "label": "Figure 5.3.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure4",
+      "category": "figure",
+      "question": "Figure 3.3.1: which polynomial degree overfits?",
+      "expected": "Degree 12 overfits; degree 1 underfits and degree 3 fits well.",
+      "contains": [
+        "degree 12",
+        "overfits"
+      ],
+      "label": "Figure 3.3.1",
+      "page": 17,
+      "passed": true,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nFigure 3.3.1. Polynomial regression of increasing degree. The dashed curve is the true underlying pattern.\nThree polynomial fits to 15 noisy wave samples: degree 1 underfits; degree 3 is a good fit; degree 12 overfits and swings sharply between samples. The dashed curve is the true pattern.",
+        "sources": [
+          {
+            "section": "3.3 Flexibility, Underfitting and Overfitting",
+            "page": 17,
+            "type": "figure",
+            "label": "Figure 3.3.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "figure5",
+      "category": "figure",
+      "question": "Loan decision: income 40k, has a guarantor. Approve?",
+      "expected": "Approve via guarantor branch because 40k is not above 40k.",
+      "contains": [
+        "Approve",
+        "guarantor"
+      ],
+      "label": "Figure 7.1.1",
+      "page": 33,
+      "passed": true,
+      "response": {
+        "answer": "Approve. Income is not above 40k → has guarantor? Yes → Approve.",
+        "sources": [
+          {
+            "section": "7.1 Decision Trees",
+            "page": 33,
+            "type": "figure",
+            "label": "Figure 7.1.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "calculation1",
+      "category": "calculation",
+      "question": "House-price model: 70 m², 5 years old. Price?",
+      "expected": "40 + 2.1*70 - 1.5*5 = 179.5 thousand dollars = $179,500.",
+      "contains": [
+        "179,500.00",
+        "2.1",
+        "1.5"
+      ],
+      "page": 16,
+      "passed": true,
+      "response": {
+        "answer": "Using the book's model: 40 + 2.1 × 70 − 1.5 × 5 = 179.5 thousand dollars = $179,500.00.",
+        "sources": [
+          {
+            "section": "3.2 Fitting by Least Squares",
+            "page": 16,
+            "type": "formula",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "calculation2",
+      "category": "calculation",
+      "question": "Using the book's medical test with 10% prevalence, what fraction of positive results are true cases?",
+      "expected": "0.095/(0.095+0.045) = 67.86%.",
+      "contains": [
+        "67.86%",
+        "0.95",
+        "0.05"
+      ],
+      "page": 11,
+      "passed": true,
+      "response": {
+        "answer": "Using prevalence 0.1, sensitivity 0.95 and false positive rate 0.05: P(disease | positive) = (0.95 × 0.1) / (0.95 × 0.1 + 0.05 × (1 − 0.1)) = 0.678571, or 67.86%.",
+        "sources": [
+          {
+            "section": "2.2 Probability and Uncertainty",
+            "page": 11,
+            "type": "formula",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "calculation3",
+      "category": "calculation",
+      "question": "What is sigmoid(z) for z = 0?",
+      "expected": "1/(1+exp(0)) = 0.5.",
+      "contains": [
+        "0.500000",
+        "50.00%"
+      ],
+      "page": 20,
+      "passed": true,
+      "response": {
+        "answer": "sigmoid(0) = 1 / (1 + exp(−(0))) = 0.500000 (50.00%).",
+        "sources": [
+          {
+            "section": "4.1 Logistic Regression",
+            "page": 20,
+            "type": "formula",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "calculation4",
+      "category": "calculation",
+      "question": "In the book's fraud example, it now flags 300 transactions, 95 of them fraudulent. Calculate precision and recall.",
+      "expected": "Precision 95/300 = 31.67%; recall 95/100 = 95%.",
+      "contains": [
+        "31.67%",
+        "95.00%"
+      ],
+      "page": 26,
+      "passed": true,
+      "response": {
+        "answer": "Using 100 total fraudulent cases from the book's example: precision = 95/300 = 31.67%; recall = 95/100 = 95.00%.",
+        "sources": [
+          {
+            "section": "5.3 Measuring Classification Performance",
+            "page": 26,
+            "type": "formula",
+            "label": "Table 5.3.2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "calculation5",
+      "category": "calculation",
+      "question": "Gradient descent: old weight 2, learning rate 0.1, gradient 3. What is the new weight?",
+      "expected": "2 - 0.1*3 = 1.7.",
+      "contains": [
+        "= 1.7"
+      ],
+      "page": 13,
+      "passed": true,
+      "response": {
+        "answer": "New weight = 2 − 0.1 × (3) = 1.7.",
+        "sources": [
+          {
+            "section": "2.3 Optimisation",
+            "page": 13,
+            "type": "formula",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown1",
+      "category": "unknown",
+      "question": "What is the capital of Bangladesh?",
+      "expected": "Not in the book; abstain with empty sources.",
+      "unknown": true,
+      "passed": true,
+      "response": {
+        "answer": "I don't know based on this book.",
+        "sources": []
+      }
+    },
+    {
+      "id": "unknown2",
+      "category": "unknown",
+      "question": "Who won the 2022 FIFA World Cup?",
+      "expected": "Not in the book; abstain with empty sources.",
+      "unknown": true,
+      "passed": true,
+      "response": {
+        "answer": "I don't know based on this book.",
+        "sources": []
+      }
+    },
+    {
+      "id": "unknown3",
+      "category": "unknown",
+      "question": "What is the current price of Bitcoin?",
+      "expected": "Not in the book; abstain with empty sources.",
+      "unknown": true,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nWorked house-price model: price in thousands of dollars = 40 + 2.1 × area in square metres − 1.5 × age in years. For 100 m² and 20 years: 220 thousand dollars. Residual = actual − predicted.",
+        "sources": [
+          {
+            "section": "3.2 Fitting by Least Squares",
+            "page": 16,
+            "type": "formula",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown4",
+      "category": "unknown",
+      "question": "What is NidusLab's office address and phone number?",
+      "expected": "Not in the book; abstain with empty sources.",
+      "unknown": true,
+      "passed": true,
+      "response": {
+        "answer": "I don't know based on this book.",
+        "sources": []
+      }
+    },
+    {
+      "id": "unknown5",
+      "category": "unknown",
+      "question": "What GPU hardware was used to train GPT-4?",
+      "expected": "Not in the book; abstain with empty sources.",
+      "unknown": true,
+      "passed": true,
+      "response": {
+        "answer": "I don't know based on this book.",
+        "sources": []
+      }
+    },
+    {
+      "id": "challenge1",
+      "category": "challenge",
+      "question": "What exact learning rate was used to train GPT-4?",
+      "expected": "Not in the book, even though learning rate is discussed.",
+      "unknown": true,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nFigure 1.5.1. The iterative machine learning workflow. The test set is used only once, after all tuning is complete.\nWorkflow arrows: Define problem → Collect and clean data → Engineer features → Train model → Evaluate on validation set → Tune hyperparameters → Train model (loop). After tuning: Final test set check → Deploy and monitor. New data returns to collection. Test set is used only once after tuning.",
+        "sources": [
+          {
+            "section": "1.5 The Machine Learning Workflow",
+            "page": 8,
+            "type": "figure",
+            "label": "Figure 1.5.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "challenge2",
+      "category": "challenge",
+      "question": "Explain precision-recall AUC for the fraud model.",
+      "expected": "No precision-recall AUC value or curve is supplied; abstain.",
+      "unknown": true,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\n• Choose measures that match the problem; on imbalanced data, rely on precision, recall, F1 and AUC.",
+        "sources": [
+          {
+            "section": "5.5 Diagnosing Problems",
+            "page": 28,
+            "type": "text",
+            "label": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "challenge3",
+      "category": "challenge",
+      "question": "What is the exact validation loss at epoch 70 in Figure 5.5.1?",
+      "expected": "Exact validation loss is not tabulated; abstain rather than invent precision.",
+      "unknown": true,
+      "passed": false,
+      "response": {
+        "answer": "Book excerpt (offline preview; no LLM synthesis):\nFigure 5.5.1. Training and validation loss during training. The widening gap after the dashed line signals overfitting.\nTraining loss falls throughout 100 epochs. Validation loss first falls then rises, so the gap widens. A dashed early-stop line is drawn near epoch 70 at the validation minimum. Exact minimum is not tabulated; epoch 70 is approximate.",
+        "sources": [
+          {
+            "section": "5.5 Diagnosing Problems",
+            "page": 27,
+            "type": "figure",
+            "label": "Figure 5.5.1"
+          }
+        ]
+      }
+    }
+  ]
+}

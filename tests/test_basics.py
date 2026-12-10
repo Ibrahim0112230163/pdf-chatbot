@@ -1,0 +1,182 @@
+import asyncio
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+
+from app.main import create_app
+from app.retrieval import VectorStore
+from scripts.ingest import ingest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def call(app,method,path,**kwargs):
+    async def request():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as client:
+            return await client.request(method,path,**kwargs)
+    return asyncio.run(request())
+
+
+@pytest.fixture
+def app(monkeypatch):
+    monkeypatch.setenv("ANSWER_MODE","preview")
+    return create_app()
+
+
+@pytest.mark.parametrize("question",["","  ",None,123,"x"*2001])
+def test_invalid_question(app,question):
+    assert call(app,"POST","/ask",json={"question":question}).status_code == 422
+
+
+def test_unknown_fields(app):
+    assert call(app,"POST","/ask",json={"question":"Hi","key":"secret"}).status_code == 422
+
+
+def test_house_calculation_and_api_contract(app):
+    response = call(app,"POST","/ask",json={"question":"House-price model: 70 m², 5 years old. Price?"})
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {"answer","sources"}
+    assert "$179,500.00" in data["answer"]
+    assert data["sources"] == [{"section":"3.2 Fitting by Least Squares","page":16,"type":"formula","label":""}]
+
+
+@pytest.mark.parametrize("question,expected",[
+    ("Loan tree: income above 40k, debt ratio 0.5. Approve?","Reject."),
+    ("Loan tree: income above 40k, debt ratio 0.45. Approve?","Approve."),
+    ("Loan decision: income 40k, has a guarantor. Approve?","Approve."),
+    ("Loan decision: income 30k, no guarantor. Approve?","Reject."),
+    ("Loan tree: income above 40k. Approve?","I don't know"),
+])
+def test_tree_branch_boundaries(app,question,expected):
+    response = call(app,"POST","/ask",json={"question":question}).json()
+    assert response["answer"].startswith(expected)
+
+
+def test_missing_index(tmp_path):
+    response = call(create_app(tmp_path),"POST","/ask",json={"question":"What is dropout?"})
+    assert response.status_code == 503
+
+
+def test_invalid_pdf_does_not_reuse_annotations(tmp_path):
+    pdf = tmp_path / "bad.pdf"
+    pdf.write_bytes(b"This is not the reference PDF")
+    with pytest.raises(ValueError,match="differs"):
+        ingest(pdf,tmp_path / "data")
+
+
+def test_corpus_integrity():
+    chunks = json.loads((ROOT / "data/chunks.json").read_text(encoding="utf-8"))
+    assert len({c["id"] for c in chunks}) == len(chunks)
+    assert sum(c["type"]=="table" for c in chunks)==15
+    assert sum(c["type"]=="figure" for c in chunks)==18
+    assert all(1<=c["page"]<=48 and c["section"] for c in chunks)
+    for chunk in chunks:
+        if chunk["type"]=="table":
+            assert all(len(row)==len(chunk["columns"]) for row in chunk["rows"])
+        if chunk["type"]=="figure":
+            assert (ROOT / "data" / chunk["image"]).is_file()
+
+
+def test_vector_persistence(tmp_path):
+    chunks = json.loads((ROOT / "data/chunks.json").read_text(encoding="utf-8"))
+    original = VectorStore.build(chunks,tmp_path)
+    restored = VectorStore.load(tmp_path)
+    assert original.search("Table A.1.1 slow big data") == restored.search("Table A.1.1 slow big data")
+
+
+def test_figure_allowlist(app):
+    assert call(app,"GET","/figures/Figure_7.1.1.png").status_code == 200
+    assert call(app,"GET","/figures/annotations.json").status_code == 404
+
+
+def test_llm_missing_model_returns_502(app,monkeypatch):
+    monkeypatch.setenv("ANSWER_MODE","openai")
+    monkeypatch.delenv("LLM_MODEL",raising=False)
+    response = call(app,"POST","/ask",json={"question":"What is dropout?"})
+    assert response.status_code == 502
+
+
+def test_llm_fabricated_citation(app,monkeypatch):
+    monkeypatch.setenv("ANSWER_MODE","openai")
+    monkeypatch.setenv("LLM_MODEL","test-model")
+
+    class FakeClient:
+        def __init__(self,**kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): pass
+        async def post(self,*args,**kwargs):
+            return httpx.Response(200,request=httpx.Request("POST","http://test"),json={
+                "choices":[{"message":{"content":json.dumps({"answer":"invented","citations":[{"id":"fake","quote":"fake quote"}]})}}]})
+
+    import app.llm as llm
+    class FakeHttpx:
+        AsyncClient=FakeClient
+        HTTPError=httpx.HTTPError
+    monkeypatch.setattr(llm,"httpx",FakeHttpx)
+    response = call(app,"POST","/ask",json={"question":"What is dropout?"})
+    assert response.status_code == 502
+
+
+@pytest.mark.parametrize("question,page",[
+    ("What is overfitting?",16),
+    ("What is Laplace smoothing?",31),
+    ("Does ridge regression set weights to exactly zero?",18),
+])
+def test_retrieval_regressions(app,question,page):
+    result = call(app,"POST","/ask",json={"question":question}).json()
+    assert result["sources"][0]["page"] == page
+
+
+@pytest.mark.parametrize("question",[
+    "What is the current price of Bitcoin?",
+    "What exact learning rate was used to train GPT-4?",
+])
+def test_unrelated_topic_with_shared_vocabulary(app,question):
+    result = call(app,"POST","/ask",json={"question":question}).json()
+    assert result["sources"] == []
+    assert "don't know" in result["answer"]
+
+
+def test_continuation_paragraph_not_removed_as_header():
+    chunks = json.loads((ROOT / "data/chunks.json").read_text(encoding="utf-8"))
+    text = " ".join(c["text"] for c in chunks if c["page"]==13 and c["type"]=="text")
+    assert "A global minimum is the lowest point" in text
+
+
+def test_invalid_rates(app):
+    result = call(app,"POST","/ask",json={"question":"Medical test: prevalence 120%. What fraction of positive results are true cases?"}).json()
+    assert result["sources"] == []
+    assert "invalid" in result["answer"]
+
+
+def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
+    import app.llm as llm
+    monkeypatch.setenv("ANSWER_MODE","openai")
+    monkeypatch.setenv("LLM_MODEL","test-model")
+
+    class FakeClient:
+        fail = False
+        def __init__(self,**kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): pass
+        async def post(self,url,**kwargs):
+            if self.fail:
+                raise httpx.ReadTimeout("provider timeout")
+            context = json.loads(kwargs["json"]["messages"][1]["content"])["evidence"][0]
+            return httpx.Response(200,request=httpx.Request("POST",url),json={
+                "choices":[{"message":{"content":json.dumps({"answer":"Supported test answer","citations":[{"id":context["id"],"quote":context["text"][:40]}]})}}]})
+
+    class FakeHttpx:
+        AsyncClient=FakeClient
+        HTTPError=httpx.HTTPError
+    monkeypatch.setattr(llm,"httpx",FakeHttpx)
+    response = call(app,"POST","/ask",json={"question":"What is dropout?"})
+    assert response.status_code == 200
+    assert response.json()["sources"][0]["page"] == 41
+    FakeClient.fail = True
+    response = call(app,"POST","/ask",json={"question":"What is dropout?"})
+    assert response.status_code == 502
+

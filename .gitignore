@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+artifacts/
+data/index/
+data/pages/
+data/figures/
+data/chunks.json
+data/manifest.json
+
