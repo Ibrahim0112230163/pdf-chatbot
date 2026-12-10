@@ -1,34 +1,36 @@
 # Architecture
 
-```mermaid
+~~~mermaid
 flowchart TD
-  PDF[Reference PDF, verified SHA-256] --> RAW[PyMuPDF text and geometry]
-  ANN[Reviewed tables, figures and formulas] --> CHUNKS[115 attributed chunks]
-  RAW --> CHUNKS
-  RAW --> IMAGES[Rendered figure crops]
-  CHUNKS --> INDEX[TF-IDF vectors stored in NumPy]
-  Q[POST /ask, validated question] --> SEARCH[Cosine search plus row and definition ranking]
-  INDEX --> SEARCH
-  SEARCH --> CALC{Supported calculation?}
-  CALC -->|yes| PY[Python arithmetic or tree traversal]
-  CALC -->|no, preview| PREVIEW[Relevance gate and attributed excerpt]
-  CALC -->|no, model configured| LLM[LLM with retrieved evidence only]
-  LLM --> CHECK[Validate citation IDs and quoted evidence]
-  PY --> RESPONSE[Answer and typed page sources]
-  PREVIEW --> RESPONSE
-  CHECK --> RESPONSE
-```
+  PDF[Reference PDF and verified hash] --> PARSE[PyMuPDF text, headings, captions, geometry]
+  SAVED[Reviewed tables, figure descriptions, formulas] --> CHUNKS[115 atomic evidence chunks]
+  PARSE --> CHUNKS
+  PARSE --> FIGURES[Rendered figure crops]
+  CHUNKS --> VIEWS[212 embedding views with source pointers]
+  VIEWS --> SEM[BGE-small local 384-dimensional vectors]
+  CHUNKS --> LEX[TF-IDF and table row vectors]
+  SEM --> SEARCH[Hybrid search and definition/label ranking]
+  LEX --> SEARCH
+  ASK[Validated POST /ask question] --> SEARCH
+  SEARCH --> GATE[Evidence precision and compound-term checks]
+  GATE --> CALC[Recognised Python calculation]
+  GATE --> LLM[LLM with retrieved evidence]
+  LLM --> TOOL[Optional allowlisted calculator request]
+  TOOL --> CHECKINPUT[Validate numeric inputs and retrieved formula]
+  CHECKINPUT --> CALC
+  LLM --> VALIDATE[Support decision, citation IDs, exact quotes]
+  CALC --> RESPONSE[Answer and typed PDF-page sources]
+  VALIDATE --> RESPONSE
+~~~
 
-`scripts/ingest.py` verifies the PDF against the saved annotation fingerprint, extracts every page, locates captions and records section/page metadata. Curated tables preserve complete rows and columns. Figure descriptions turn vector drawings into searchable text. Formula records keep coefficients, units and provenance together.
+Ingestion verifies that the PDF matches the manually reviewed annotation fingerprint. Native text retains section and PDF-page attribution. Tables preserve row/column semantics, and saved figure descriptions capture relationships that plain text extraction loses. Raw page text remains available for inspection.
 
-Prose is grouped by section and PDF page. Assets and formulas are never sliced into windows. Raw extraction, figure crops and the vector store are generated locally and ignored by Git; the source PDF and reviewed annotations are sufficient to reproduce them.
+Semantic encoder views are shorter than answer chunks. Table rows receive individual vectors; prose uses overlapping 200-word views. Search scores each complete chunk by its best semantic view and combines that score with keyword, row and explicit-definition signals. The model receives complete evidence, with duplicate row representations removed to save tokens.
 
-`app/retrieval.py` builds and reloads the TF-IDF index without model downloads. This is a lexical baseline, not neural semantic retrieval. Long tables also receive row-based similarity scores, while explicit table/figure labels and definition subjects help direct lookup.
+The semantic store records the encoder identity and corpus hash. Runtime query embeddings use the locally cached model. A stale index fails validation. Lexical-only retrieval remains available for diagnostics.
 
-`app/calculations.py` consumes retrieved records and recognises a small number of parameterised calculation templates. It shows substitutions and results. It never runs code supplied by a question or model. The loan tree's comparisons follow the reviewed drawing.
+The answer engine first applies conservative evidence checks and common calculation templates. In model mode, an OpenAI-compatible adapter requires a support decision and verifiable quotes. An LLM calculator request is limited to named operations; explicit numeric arguments are checked against the question and the retrieved formula. Python supplies the final arithmetic result. There is no eval or arbitrary code tool.
 
-`app/engine.py` chooses a deterministic calculation, a preview excerpt, or the optional model adapter. In preview mode a lexical coverage gate rejects many unrelated requests. It cannot reliably establish that a related passage actually answers a question; the report documents two remaining examples.
+FastAPI exposes /ask, /health, /docs and allowlisted figure images. Provider rate limits, authentication failures, timeouts and malformed outputs receive distinct controlled errors. API keys stay in environment variables or the ignored .env file.
 
-`app/llm.py` is a configurable OpenAI-compatible HTTP adapter. Citations must reference supplied chunks and contain a verbatim supporting quote. This checks provenance, not logical entailment. It has mock transport tests; no live model has been exercised.
-
-`app/main.py` validates input and exposes `/ask`, `/health`, `/docs` and allowlisted figure images. The index is loaded lazily and reused. There is no multi-user history, streaming, authentication or deployment in this basic local version.
+Citation matching is not an entailment proof, and semantic similarity is not evidence that a passage answers a question. The live evaluation must still assess those weaknesses. At this stage the adapter is tested with mock transports, while live provider credentials are pending.

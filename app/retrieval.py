@@ -13,13 +13,15 @@ STOP = set("a an the is are was were be being been what which who how why when w
 def tokens(text: str) -> list[str]:
     text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
     text = text.replace("k-nn", "knn").replace("k-nearest", "knn")
-    text = text.replace("neural net", "neural network").replace("regularization", "regularisation")
+    text = re.sub(r"\bneural nets?\b", "neural network", text).replace("regularization", "regularisation")
     return [w for w in re.findall(r"[a-z]+|\d+(?:\.\d+)*", text) if w not in STOP]
 
 
 class VectorStore:
     def __init__(self, chunks: list[dict], vocabulary: dict, idf: np.ndarray, vectors: np.ndarray):
         self.chunks, self.vocabulary, self.idf, self.vectors = chunks, vocabulary, idf, vectors
+        self.semantic = None
+        self._row_vectors = {}
 
     @staticmethod
     def document(chunk):
@@ -54,7 +56,9 @@ class VectorStore:
         return vec / norm if norm else vec
 
     def search(self, question: str, k: int = 6) -> list[dict]:
-        scores = self.vectors @ self.encode(question)
+        query = self.encode(question)
+        scores = self.vectors @ query
+        definition_bonuses = np.zeros(len(self.chunks),dtype=np.float32)
         definition = re.match(r"(?:what (?:is|are)|define|explain)\s+(.+?)[?.]?$", question.lower().strip())
         subject = definition[1].strip("?. ") if definition else None
         # Exact asset identifiers should survive long-table length normalisation.
@@ -62,13 +66,22 @@ class VectorStore:
         for i, chunk in enumerate(self.chunks):
             if chunk["label"].lower() in requested:
                 scores[i] += 1
-            if subject and re.search(r"(?:Definition [\d.]+ \("+re.escape(subject)+r"\)|(?:^|\n)"+re.escape(subject)+r"\.)",chunk["text"],re.I):
-                scores[i] += .4
+            if subject:
+                definitions = re.findall(r"Definition [\d.]+ \((.+?)\)\.",chunk["text"])
+                subject_terms = set(tokens(subject))
+                if (subject_terms and any(subject_terms <= set(tokens(term)) for term in definitions)) or re.search(r"(?:^|\n)"+re.escape(subject)+r"\.",chunk["text"],re.I):
+                    scores[i] += .4
+                    definition_bonuses[i] = .4
             if chunk["type"] == "table":
                 # Compare the question with each complete row: long tables should
                 # not lose a relevant comparison merely due to vector length.
-                row_scores = [float(self.encode(" ".join(map(str,chunk["columns"]+row))) @ self.encode(question)) for row in chunk["rows"]]
-                scores[i] = max(scores[i], max(row_scores,default=0))
+                if i not in self._row_vectors:
+                    self._row_vectors[i] = np.stack([self.encode(" ".join(map(str,chunk["columns"]+row))) for row in chunk["rows"]])
+                scores[i] = max(scores[i],float(np.max(self._row_vectors[i] @ query)))
+        lexical_scores = scores.copy()
+        if self.semantic is not None:
+            semantic_scores = self.semantic.scores(question)
+            scores = .55*semantic_scores + .45*scores + .55*definition_bonuses
         indices = np.argsort(-scores)[:k]
-        return [dict(self.chunks[i],score=round(float(scores[i]),5)) for i in indices if scores[i] > 0]
+        return [dict(self.chunks[i],score=round(float(scores[i]),5),lexical_score=round(float(lexical_scores[i]),5)) for i in indices if scores[i] > 0]
 

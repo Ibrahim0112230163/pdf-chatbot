@@ -22,6 +22,7 @@ def call(app,method,path,**kwargs):
 @pytest.fixture
 def app(monkeypatch):
     monkeypatch.setenv("ANSWER_MODE","preview")
+    monkeypatch.setenv("RETRIEVAL_MODE","lexical")
     return create_app()
 
 
@@ -92,11 +93,11 @@ def test_figure_allowlist(app):
     assert call(app,"GET","/figures/annotations.json").status_code == 404
 
 
-def test_llm_missing_model_returns_502(app,monkeypatch):
+def test_llm_missing_model_returns_503(app,monkeypatch):
     monkeypatch.setenv("ANSWER_MODE","openai")
     monkeypatch.delenv("LLM_MODEL",raising=False)
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
-    assert response.status_code == 502
+    assert response.status_code == 503
 
 
 def test_llm_fabricated_citation(app,monkeypatch):
@@ -109,12 +110,14 @@ def test_llm_fabricated_citation(app,monkeypatch):
         async def __aexit__(self,*args): pass
         async def post(self,*args,**kwargs):
             return httpx.Response(200,request=httpx.Request("POST","http://test"),json={
-                "choices":[{"message":{"content":json.dumps({"answer":"invented","citations":[{"id":"fake","quote":"fake quote"}]})}}]})
+                "choices":[{"message":{"content":json.dumps({"supported":True,"answer":"invented","citations":[{"id":"fake","quote":"fake quote"}]})}}]})
 
     import app.llm as llm
     class FakeHttpx:
         AsyncClient=FakeClient
         HTTPError=httpx.HTTPError
+        HTTPStatusError=httpx.HTTPStatusError
+        TimeoutException=httpx.TimeoutException
     monkeypatch.setattr(llm,"httpx",FakeHttpx)
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 502
@@ -167,16 +170,18 @@ def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
                 raise httpx.ReadTimeout("provider timeout")
             context = json.loads(kwargs["json"]["messages"][1]["content"])["evidence"][0]
             return httpx.Response(200,request=httpx.Request("POST",url),json={
-                "choices":[{"message":{"content":json.dumps({"answer":"Supported test answer","citations":[{"id":context["id"],"quote":context["text"][:40]}]})}}]})
+                "choices":[{"message":{"content":json.dumps({"supported":True,"answer":"Supported test answer","citations":[{"id":context["id"],"quote":context["text"][:40]}]})}}]})
 
     class FakeHttpx:
         AsyncClient=FakeClient
         HTTPError=httpx.HTTPError
+        HTTPStatusError=httpx.HTTPStatusError
+        TimeoutException=httpx.TimeoutException
     monkeypatch.setattr(llm,"httpx",FakeHttpx)
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 200
     assert response.json()["sources"][0]["page"] == 41
     FakeClient.fail = True
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
-    assert response.status_code == 502
+    assert response.status_code == 504
 

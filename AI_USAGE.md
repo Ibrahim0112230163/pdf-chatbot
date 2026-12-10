@@ -8,7 +8,7 @@ Codex read the reference book and task brief, inspected rendered tables and figu
 
 The applicant supplied both PDFs, asked for implementation, and selected **“Build the basics first; configure the model later.”** No applicant-written code changes, independent reviews or live-model tests have been observed in this session. Do not describe this version as independently implemented or fully reviewed by the applicant.
 
-No external vision API, chat model API or embedding model was used by the running chatbot. Codex itself interpreted rendered PDF pages to create saved figure descriptions. The runtime currently uses TF-IDF retrieval, verbatim excerpts and Python calculations.
+No external vision API or live chat model API has been used by the running chatbot yet. Codex interpreted rendered PDF pages to create saved figure descriptions. The updated runtime uses a local BGE embedding model through FastEmbed, hybrid retrieval, Python calculations and an optional grounded API adapter. API credentials are still pending.
 
 ## An AI proposal the applicant did not adopt
 
@@ -23,3 +23,7 @@ The first figure crops were too tight: the gradient-descent plot lost its upper 
 The first text filter also dropped some opening paragraphs on continuation pages because its header cutoff was too low on the page. The cutoff was corrected and a regression test now checks a previously dropped paragraph.
 
 The test report includes further observed retrieval mistakes and remaining limitations. The applicant should read the code and be able to explain these choices, then update this disclosure with any edits and tests they perform themselves.
+
+## Continued implementation
+
+After the initial GitHub upload, the applicant requested the remaining work and asked for help choosing an API service. Codex recommended Groq, prepared a hidden-input key setup script, added semantic retrieval, controlled model-selected calculation tools, stronger evidence checks, expanded tests and a separate live-answer evaluator. These additions were also predominantly AI-written. No applicant-entered API key or successful live-model run has been observed at this point. The repository was verified as private; hiring-team access and the final video remain pending.

@@ -1,92 +1,142 @@
-# Machine Learning Essentials PDF chatbot
+# pdf-chatbot
 
-A runnable **basics-first implementation** of the NidusLab internship task. It uses only the supplied 48-page book as answer evidence. The current mode retrieves cited excerpts and runs supported calculations in Python. **An LLM has not been configured or evaluated yet.** This is not the finished internship submission.
+A Python/FastAPI chatbot for the supplied **Machine Learning Essentials** book. It combines structured tables, searchable figure descriptions, semantic retrieval, cited LLM responses and Python calculations.
 
-## Run on this computer
+**Current status:** the local pipeline passes 50 tests and 28/28 preview evidence checks. Groq configuration is prepared, but **a real API key and live-answer evaluation are still pending**. This is not yet a complete, verified internship submission.
 
-From PowerShell in `C:\pdf-chatbot`:
+## Set up the model on this computer
 
-```powershell
+1. Create a Groq account and API key at https://console.groq.com/keys.
+2. From PowerShell in the project directory, run:
+
+~~~powershell
+.\scripts\configure_groq.ps1
+~~~
+
+The key entry is hidden. Settings are written to local .env, which Git ignores. The script selects Groq's openai/gpt-oss-120b model. Do not paste keys into chat or commit them.
+
+3. Test a real grounded answer:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.check_model
+~~~
+
+4. Start the application:
+
+~~~powershell
 .\scripts\run.ps1
-```
+~~~
 
-Open **http://127.0.0.1:8000/docs**, expand `POST /ask`, select **Try it out**, and enter a question. The script finds the installed Python 3.11 on this computer, prefers a project virtual environment when present, and builds a missing index. Stop with Ctrl+C.
+Open **http://127.0.0.1:8000/docs**, expand **POST /ask**, click **Try it out**, and enter a question. Stop the server with Ctrl+C. Restart it after editing model settings.
 
-Example request:
-
-```json
-{"question":"House-price model: 70 m², 5 years old. Price?"}
-```
-
-The answer shows `40 + 2.1 × 70 − 1.5 × 5 = 179.5` thousand dollars, or **$179,500**, citing PDF page 16. Try the loan tree question with income above 40k and debt ratio 0.5: it rejects the loan and cites Figure 7.1.1 on PDF page 33.
+Groq's free plan has request and token limits; check your account's current limits. No paid plan or billing change has been enabled by this project. Provider references: [quickstart](https://console.groq.com/docs/quickstart), [compatibility](https://console.groq.com/docs/openai), [rate limits](https://console.groq.com/docs/rate-limits).
 
 ## Fresh installation
 
-Python 3.11+ is required. From the project root:
+Use Python 3.11 or newer. On Windows:
 
-```powershell
+~~~powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 .\.venv\Scripts\python.exe -m scripts.ingest
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+.\scripts\configure_groq.ps1
+.\scripts\run.ps1
+~~~
 
-On Linux/macOS, use `.venv/bin/python` instead. The supplied reference is at `data/Machine_Learning_Essentials.pdf`. No model downloads or keys are needed for preview mode. The development checks used existing installed packages; a clean installation has not been tested yet.
+On Linux/macOS, use .venv/bin/python and create .env from .env.example manually instead of using the PowerShell configuration script. Launch with python -m uvicorn app.main:app --host 127.0.0.1 --port 8000.
 
-## API
+Ingestion downloads a small BGE embedding model on first use. Query embeddings then run locally from the cached files; no embedding API key is needed. The current Windows build was installed into a fresh isolated virtual environment and checked for dependency conflicts. Linux and container installation have not been tested.
 
-`POST /ask` accepts exactly `{"question": "..."}`. Questions must be nonblank strings of at most 2,000 characters. Responses have exactly these top-level fields:
+To use the offline excerpt preview, set ANSWER_MODE=preview. To skip the embedding download entirely, ingest with --lexical-only and set RETRIEVAL_MODE=lexical. Preview excerpts are not LLM-generated answers.
 
-```json
+## Required API contract
+
+POST /ask takes exactly:
+
+~~~json
+{"question":"Loan tree: income above 40k, debt ratio 0.5. Approve?"}
+~~~
+
+Example response:
+
+~~~json
 {
-  "answer": "Reject. Income above 40k → debt ratio above 0.45? Yes (0.5) → Reject.",
-  "sources": [
+  "answer":"Reject. Income above 40k → debt ratio above 0.45? Yes (0.5) → Reject.",
+  "sources":[
     {"section":"7.1 Decision Trees","page":33,"type":"figure","label":"Figure 7.1.1"}
   ]
 }
-```
+~~~
 
-Pages are **physical PDF pages**, not printed book page numbers. Sources are `text`, `table`, `figure`, or `formula`; unnumbered sources have an empty label. Unsupported questions return “I don't know based on this book.” and an empty sources list when the preview relevance check rejects them.
+Sources use **physical PDF pages (1–48)**, not printed chapter-page numbers. Types are text, table, figure and formula. Unnumbered sources have an empty label. Unsupported questions return "I don't know based on this book." and empty sources.
 
-`GET /health` reports the active mode, embedding type and index size. `GET /figures/Figure_7.1.1.png` displays the corresponding rendered crop. Input validation returns 422, missing/unreadable indexes return 503, and model errors or invalid model citations return 502. There is no arbitrary upload or file-path endpoint.
+Try these:
 
-## Extraction and search choices
+- Which algorithms are slow to scale to big data?
+- Does ridge regression set weights to exactly zero?
+- House-price model: 70 m², 5 years old. Price?
+- What is the exact validation loss at epoch 70 in Figure 5.5.1?
 
-- **Text:** PyMuPDF extracts all 48 pages to `data/pages/`. Running headers, footers and chapter artwork are removed from searchable prose. Front matter and exercise prompts remain in raw extraction but are excluded from answer evidence. Introductory prose uses the chapter title; other prose uses the active section heading.
-- **Tables:** the default table detector missed most borderless tables. All **15 tables** are therefore stored as visually reviewed row/column records in `data/annotations.json`, with captions and geometry recovered from the PDF. Tables stay whole, with a Markdown representation and explicit column-to-value relationships. This is deliberate book-specific curation, not a general table extraction algorithm.
-- **Figures:** all **18 vector figures** were inspected as rendered pages. AI-authored descriptions preserve branch directions, legends, axes and visible numbers. Captions, sections and physical pages accompany them. Ingestion renders crops to `data/figures/`; no vision API is needed at runtime. Approximate plot readings are labelled approximate.
-- **Integrity:** saved annotations are bound to the reference PDF's SHA-256. A different PDF fails ingestion instead of silently receiving these annotations. `scripts/seed_annotations.py` records the reviewed transcriptions; normal setup runs only `scripts.ingest`.
-- **Chunks:** a prose chunk is one section's content on one page; tables, figures and formula records are indivisible. There are **115 chunks**, with the largest **469 whitespace-delimited words**. This avoids splitting this book's worked boxes and formulas; prose continuing across pages can still be split. Eight chunks are retrieved per question. This is a document-boundary strategy, not fixed token windows.
-- **Vectors:** a persisted NumPy store holds L2-normalised **TF-IDF lexical embeddings** and uses cosine search. Row-level comparison reduces long-table dilution; exact asset identifiers and explicit definitions receive boosts. No semantic embedding model is downloaded. Semantic embeddings and reranking are future work, and vocabulary/paraphrase sensitivity remains a limitation.
+GET /health reports the answer mode and retrieval configuration. GET /figures/Figure_7.1.1.png displays the rendered tree. Questions must be nonblank strings of at most 2,000 characters. Error codes: 422 invalid input, 503 unavailable index/configuration/authentication, 429 provider rate limit, 504 provider timeout, 502 invalid model output or other provider failure. Provider credentials and raw error bodies are not returned.
 
-## Calculations
+## Extraction and chunking
 
-The supported templates are the house-price model, medical-test Bayes calculation, sigmoid, gradient-descent weight update, the fraud example's precision/recall, and traversal of the loan decision tree. Calculation records must be in the retrieved evidence. Python performs arithmetic; monetary values use `Decimal`, sigmoid uses a numerically stable branch, and no expression is passed to `eval`.
+PyMuPDF extracts **all 48 pages**. Raw extraction is saved to data/pages; front matter and exercise prompts are retained there but are not used as answer evidence. Prose chunks use section headings and PDF-page boundaries. Introductory prose has chapter metadata.
 
-These are intentionally limited question templates. For the fraud example the total fraudulent count defaults to the book's 100 unless a supported explicit count is supplied; the answer states this assumption. Bayes uses the book's sensitivity and false positive rate unless explicitly supplied. Arbitrary formulas, alternate units, complicated paraphrases and multiple scenarios in one question are not supported yet.
+The default table detector missed most borderless tables. All **15 tables** were therefore visually reviewed and transcribed as complete row/column records in data/annotations.json. Ingestion locates each caption and page region and produces both Markdown and column/value representations. This is explicitly book-specific curation, not a generic parser for arbitrary PDFs.
 
-## Configure a model later
+All **18 vector figures** were inspected as rendered pages. Saved descriptions preserve visible branch directions, labels, legends and numbers. They are linked to captions, sections and pages; runtime ingestion also renders PNG crops. Approximate plot readings are marked approximate. No external vision API is required. The descriptions were authored by Codex from page images and should be reviewed by the applicant.
 
-Copy `.env.example` to `.env`, set `ANSWER_MODE=openai`, and supply `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` if your provider requires it. The adapter expects an **OpenAI-compatible `/chat/completions` endpoint**. The example URL points at a local server; no server or model has been installed. Keep `.env` private; it is ignored by Git.
+Annotations are tied to the reference PDF's SHA-256. A different file fails ingestion instead of receiving these annotations. Normal setup runs scripts.ingest; scripts.seed_annotations is only for deliberately rebuilding the reviewed records.
 
-The prompt treats both retrieved content and the question as untrusted data, permits only book-supported answers, and asks for exact evidence quotes. The server checks that cited chunk IDs were retrieved and quotes occur in them. **Matching a quote does not prove the generated answer follows from it.** Live answer quality, abstention and provider compatibility must be evaluated after a model is chosen. Unsupported arithmetic must be declined by the LLM; it is not delegated to language-model arithmetic.
+There are **115 atomic evidence chunks**, with a maximum of **469 whitespace-delimited words**. Tables, formula records, figures and this book's worked boxes stay whole. Prose continuing across pages can still be split, which remains a limitation.
 
-## Verify
+## Search
 
-```powershell
-python -m scripts.ingest
-python -m pytest -q
-python -m scripts.evaluate
-```
+The persisted NumPy vector store combines:
 
-If Python is not on PATH on this computer, replace `python` with:
+- Local **BAAI/bge-small-en-v1.5** embeddings via FastEmbed, with 384 dimensions.
+- TF-IDF keyword similarity.
+- Row-level table scores and boosts for explicit definitions and asset identifiers.
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe"
-```
+There are **212 embedding views**, including table rows and overlapping 200-word prose views. Each view points back to its complete evidence chunk: encoder windows never replace the table or worked example sent as evidence. The encoder has a 512-token input limit, so unusually token-dense views can still be truncated. Semantic index metadata includes a corpus hash and rejects stale indexes.
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the 28 questions, actual results, failures and the distinction between evidence coverage and answer accuracy. Saved machine-readable results are in `tests/evaluation_baseline.json` and `tests/evaluation_initial.json`.
+Eight chunks are retrieved. Semantic and lexical scores are blended; explicit definitions retain their ranking boost. This improves topic matching but cannot guarantee that every paraphrase retrieves the right passage. Model documentation: [FastEmbed](https://qdrant.github.io/fastembed/Getting%20Started/).
 
-## Still needed before submission
+## Grounding, refusals and arithmetic
 
-Configure and evaluate a real LLM, consider semantic embeddings, improve refusal on related-but-unanswered questions, and review the transcriptions and documentation yourself. Then rerun the evaluation against complete answers. A private GitHub repository, reviewer access and a 3–5 minute video have not been created. [DEMO_GUIDE.md](DEMO_GUIDE.md) provides a recording outline. [AI_USAGE.md](AI_USAGE.md) records the AI contribution honestly.
+The model must decide whether the retrieved evidence answers the specific question, including its named model, metric and requested precision. It returns a support decision, a concise answer and exact evidence quotes. The server validates citation IDs and quotes. Quote validation establishes provenance; it does **not** prove logical entailment.
+
+General evidence checks reject compound metrics absent from the retrieved text and exact measurements requested from approximate figure descriptions. They fix two observed failures, but can conservatively refuse some answerable questions. The model receives no browsing tool.
+
+Supported Python calculations include the house-price example, medical-test Bayes updates, sigmoid, gradient descent, fraud precision/recall, and loan-tree traversal. A deterministic parser handles common requests. For paraphrases, the LLM can select an allowlisted calculator and numeric arguments. Every supplied argument must occur in the question, with explicit percentage conversion allowed; the corresponding formula must have been retrieved. The model cannot change stored coefficients or execute code.
+
+Calculations display substitutions, units and results. Money uses Decimal. The book's medical-test rates and fraud total are used only as explicit default model parameters, and answers state them. Arbitrary formulas, alternate units, missing-input inference and multi-scenario requests remain unsupported.
+
+## Verification
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m scripts.smoke
+.\.venv\Scripts\python.exe -m scripts.evaluate
+~~~
+
+The last command measures **preview evidence coverage**, not complete answer accuracy. After configuring a real model:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.evaluate_answers --delay 30
+~~~
+
+The live evaluator has 34 questions, handles rate-limit retries, saves each actual response, and can resume with --resume. Its keyword/citation screens must be followed by manual review against the PDF. It refuses to report preview results as live answers. See [TEST_REPORT.md](TEST_REPORT.md).
+
+## Submission status
+
+The repository exists and its visibility was verified as **private**. Before submission:
+
+1. Supply the local model key and run/review real answers.
+2. Address any failures and update the live test report.
+3. Review the implementation and [AI_USAGE.md](AI_USAGE.md) yourself.
+4. Grant the hiring team repository access using their GitHub usernames.
+5. Record the required 3–5 minute video; [DEMO_GUIDE.md](DEMO_GUIDE.md) supplies the outline.
+
+No live-model success, reviewer invitation or completed video is claimed yet.

@@ -2,9 +2,11 @@ import os
 from pathlib import Path
 
 from app.calculations import calculation
+from app.evidence import unsupported_precision_or_term
 from app.llm import generate
 from app.models import AskResponse, Source
 from app.retrieval import VectorStore, tokens
+from app.semantic import SemanticStore
 
 UNKNOWN = "I don't know based on this book."
 
@@ -12,6 +14,11 @@ UNKNOWN = "I don't know based on this book."
 class Engine:
     def __init__(self, directory: Path):
         self.store = VectorStore.load(directory)
+        self.retrieval_mode = os.getenv("RETRIEVAL_MODE","hybrid")
+        if self.retrieval_mode == "hybrid":
+            self.store.semantic = SemanticStore.load(self.store.chunks,directory)
+        elif self.retrieval_mode != "lexical":
+            raise ValueError("RETRIEVAL_MODE must be hybrid or lexical")
 
     @staticmethod
     def response(answer, chunks):
@@ -27,6 +34,8 @@ class Engine:
     async def ask(self, question: str):
         hits = self.store.search(question,k=8)
         if not hits or hits[0]["score"] < .13:
+            return self.response(UNKNOWN,[])
+        if unsupported_precision_or_term(question,hits):
             return self.response(UNKNOWN,[])
         if computed := calculation(question,hits):
             return self.response(*computed)

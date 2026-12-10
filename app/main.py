@@ -14,8 +14,8 @@ load_dotenv(ROOT / ".env")
 
 
 def create_app(index_dir: Path = ROOT / "data/index"):
-    app = FastAPI(title="Machine Learning Essentials — PDF Chatbot",version="0.1.0",
-                  description="Offline retrieval preview and Python calculations. LLM configuration is deferred.")
+    app = FastAPI(title="Machine Learning Essentials — PDF Chatbot",version="0.2.0",
+                  description="Hybrid PDF retrieval, cited model answers and verified Python calculations. Configure a model or use offline preview.")
     app.state.engine = None
 
     def get_engine():
@@ -30,7 +30,8 @@ def create_app(index_dir: Path = ROOT / "data/index"):
     def health():
         engine = get_engine()
         return dict(status="ok",answer_mode=os.getenv("ANSWER_MODE","preview"),
-                    chunks=len(engine.store.chunks),embedding="tfidf-lexical",
+                    chunks=len(engine.store.chunks),embedding="bge-small + tfidf" if engine.store.semantic else "tfidf-lexical",
+                    retrieval_mode=engine.retrieval_mode,
                     model_configured=bool(os.getenv("LLM_MODEL","")))
 
     @app.post("/ask",response_model=AskResponse)
@@ -38,7 +39,7 @@ def create_app(index_dir: Path = ROOT / "data/index"):
         try:
             return await get_engine().ask(request.question)
         except ModelError as exc:
-            raise HTTPException(502,str(exc)) from exc
+            raise HTTPException(exc.status_code,str(exc),headers={"Retry-After":str(exc.retry_after)} if exc.retry_after else None) from exc
         except ValueError as exc:
             raise HTTPException(503,"Invalid server configuration or index") from exc
 

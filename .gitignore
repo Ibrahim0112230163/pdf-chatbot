@@ -9,4 +9,8 @@ data/pages/
 data/figures/
 data/chunks.json
 data/manifest.json
+data/model_cache/
+models/
+runtime/
+*.log
 

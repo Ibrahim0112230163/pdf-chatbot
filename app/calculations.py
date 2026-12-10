@@ -3,11 +3,13 @@ import math
 import re
 from decimal import Decimal
 
-NUMBER = r"(-?\d+(?:\.\d+)?)"
+NUMBER = r"([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?!\d|\.\d|[eE][+-]?\d)"
 
 
 def calculation(question: str, hits: list[dict]):
-    q = question.lower().replace("²", "2").replace(",", "")
+    q = question.lower().replace("²", "2").replace("−", "-").replace(",", "")
+    if any(abs(Decimal(m[1]))>Decimal('1e12') for m in re.finditer(NUMBER,q)):
+        return "I don't know: a numerical input exceeds the supported calculation range.",[]
     formulas = {h.get("formula_id"): h for h in hits if h["type"] == "formula"}
 
     def result(answer, source):
@@ -36,10 +38,13 @@ def calculation(question: str, hits: list[dict]):
         source = formulas.get("bayes")
         if source:
             c = source["constants"]
-            prevalence = re.search(NUMBER+r"\s*%\s*(?:prevalence|of (?:people|the population))",q)
-            prevalence = prevalence or re.search(r"(?:prevalence\s*(?:is|=|of)?|affects)\s*"+NUMBER+r"\s*%",q)
-            sensitivity = re.search(r"sensitivity\s*(?:is|=|of)?\s*"+NUMBER+r"\s*%",q)
-            fpr = re.search(r"false.positive rate\s*(?:is|=|of)?\s*"+NUMBER+r"\s*%",q)
+            prevalence = re.search(NUMBER+r"\s*(?:%|percent)\s*(?:prevalence|of (?:people|the population))",q)
+            prevalence = prevalence or re.search(r"(?:prevalence\s*(?:is|=|of)?|affects)\s*"+NUMBER+r"\s*(?:%|percent)",q)
+            sensitivity = re.search(r"sensitivity\s*(?:is|=|of)?\s*"+NUMBER+r"\s*(?:%|percent)",q) or re.search(NUMBER+r"\s*(?:%|percent)\s*sensitivity",q)
+            fpr = re.search(r"false.positive rate\s*(?:is|=|of)?\s*"+NUMBER+r"\s*(?:%|percent)",q) or re.search(NUMBER+r"\s*(?:%|percent)\s*false.positive rate",q)
+            matched_rates = [m.span() for m in (prevalence,sensitivity,fpr) if m]
+            if any(not any(a<=m.start() and m.end()<=b for a,b in matched_rates) for m in re.finditer(NUMBER+r"\s*(?:%|percent)",q)):
+                return None  # Let the model clarify an unrecognised percentage instead of ignoring it.
             p = float(prevalence[1])/100 if prevalence else c["prevalence"]
             s = float(sensitivity[1])/100 if sensitivity else c["sensitivity"]
             f = float(fpr[1])/100 if fpr else c["false_positive_rate"]
@@ -69,7 +74,7 @@ def calculation(question: str, hits: list[dict]):
                 explicit_total = re.search(NUMBER+r"\s*(?:total fraudulent|frauds? in total)",q)
                 if explicit_total:
                     positive = float(explicit_total[1])
-                if not 0 <= tp <= min(flagged,positive) or flagged <= 0 or positive <= 0:
+                if not 0 <= tp <= min(flagged,positive) or flagged <= 0 or positive <= 0 or not all(float(v).is_integer() for v in (flagged,tp,positive)):
                     return result("I don't know: the supplied counts do not define valid precision and recall.",None)
                 return result(f"Using {positive:g} total fraudulent cases from the book's example: precision = {tp:g}/{flagged:g} = {100*tp/flagged:.2f}%; recall = {tp:g}/{positive:g} = {100*tp/positive:.2f}%.",source)
 

@@ -1,3 +1,15 @@
+# Current verification status
+
+The hybrid-search update passes **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
+
+Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The Groq configuration helper and a separate 34-question live-answer evaluator are ready; a provider key is still required before they can be validated against a real model. Run `python -m scripts.evaluate_answers` after configuration and manually review its saved answers.
+
+Both phase-1 refusal failures now pass general checks for unsupported compound metrics and exact measurements from approximate chart descriptions. Semantic ranking initially caused a short Laplace-smoothing summary to outrank its definition; preserving the definition boost after score blending corrected this regression. Numerical tests also cover scientific notation, rates written before parameter names, invented model inputs and missing formula evidence.
+
+The tests are development checks, not an independent held-out accuracy estimate. The historical results below are retained to document observed mistakes honestly.
+
+---
+
 # Test report — offline baseline
 
 The current implementation runs in `ANSWER_MODE=preview`. **No live LLM has been configured or evaluated.** These results measure whether the preview returns the expected evidence or Python result with the correct citation. They do not measure the accuracy of a complete LLM answer. Returning a whole comparison table passes an evidence check even though the reader must still interpret its rows.

@@ -1,5 +1,6 @@
 """Extract all pages and combine native text with verified book-specific assets."""
 import hashlib
+import argparse
 import json
 import re
 from pathlib import Path
@@ -30,7 +31,7 @@ def caption_block(page, label):
     raise ValueError(f"Caption not found: {label}")
 
 
-def ingest(pdf: Path = ROOT / "data/Machine_Learning_Essentials.pdf", out: Path = ROOT / "data"):
+def ingest(pdf: Path = ROOT / "data/Machine_Learning_Essentials.pdf", out: Path = ROOT / "data", semantic: bool = True):
     annotations = json.loads((ROOT / "data/annotations.json").read_text(encoding="utf-8"))
     fingerprint = hashlib.sha256(pdf.read_bytes()).hexdigest()
     if fingerprint != annotations["pdf_sha256"]:
@@ -129,10 +130,15 @@ def ingest(pdf: Path = ROOT / "data/Machine_Learning_Essentials.pdf", out: Path 
             flush()
         (out / "chunks.json").write_text(json.dumps(chunks,ensure_ascii=False,indent=2),encoding="utf-8")
         VectorStore.build(chunks,out / "index")
+        semantic_metadata = None
+        if semantic:
+            from app.semantic import SemanticStore
+            semantic_metadata = SemanticStore.build(chunks,out / "index")
         manifest = dict(pdf_sha256=fingerprint,pages=len(document),chunks=len(chunks),
                         tables=len(annotations["tables"]),figures=len(annotations["figures"]),
                         formulas=len(annotations["formulas"]),
-                        embedding="Local TF-IDF lexical vectors; NumPy cosine search",
+                        embedding="BGE-small semantic + TF-IDF lexical; NumPy cosine search" if semantic else "TF-IDF lexical; NumPy cosine search",
+                        semantic=semantic_metadata,
                         max_chunk_words=max(len(c["text"].split()) for c in chunks))
         (out / "manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
         print(json.dumps(manifest,indent=2))
@@ -140,4 +146,7 @@ def ingest(pdf: Path = ROOT / "data/Machine_Learning_Essentials.pdf", out: Path 
 
 
 if __name__ == "__main__":
-    ingest()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lexical-only",action="store_true",help="Skip model download; use RETRIEVAL_MODE=lexical at runtime")
+    args = parser.parse_args()
+    ingest(semantic=not args.lexical_only)

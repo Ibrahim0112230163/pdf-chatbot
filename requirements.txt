@@ -5,4 +5,5 @@ numpy==2.4.4
 httpx>=0.24,<1
 python-dotenv>=1,<2
 pytest>=9,<10
+fastembed==0.9.1
 
