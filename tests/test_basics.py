@@ -105,10 +105,12 @@ def test_llm_fabricated_citation(app,monkeypatch):
     monkeypatch.setenv("LLM_MODEL","test-model")
 
     class FakeClient:
+        calls = 0
         def __init__(self,**kwargs): pass
         async def __aenter__(self): return self
         async def __aexit__(self,*args): pass
         async def post(self,*args,**kwargs):
+            FakeClient.calls += 1
             return httpx.Response(200,request=httpx.Request("POST","http://test"),json={
                 "choices":[{"message":{"content":json.dumps({"supported":True,"answer":"invented","citations":[{"id":"fake","quote":"fake quote"}]})}}]})
 
@@ -121,6 +123,7 @@ def test_llm_fabricated_citation(app,monkeypatch):
     monkeypatch.setattr(llm,"httpx",FakeHttpx)
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 502
+    assert FakeClient.calls == 2
 
 
 @pytest.mark.parametrize("question,page",[
@@ -162,10 +165,12 @@ def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
 
     class FakeClient:
         fail = False
+        calls = 0
         def __init__(self,**kwargs): pass
         async def __aenter__(self): return self
         async def __aexit__(self,*args): pass
         async def post(self,url,**kwargs):
+            FakeClient.calls += 1
             if self.fail:
                 raise httpx.ReadTimeout("provider timeout")
             context = json.loads(kwargs["json"]["messages"][1]["content"])["evidence"][0]
@@ -188,4 +193,48 @@ def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
     FakeClient.fail = True
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 504
+    assert FakeClient.calls == 2
+
+
+def test_llm_retries_invalid_grounded_output_once(app,monkeypatch):
+    import app.llm as llm
+    monkeypatch.setenv("ANSWER_MODE","openai")
+    monkeypatch.setenv("LLM_MODEL","test-model")
+
+    class FakeClient:
+        calls = 0
+        def __init__(self,**kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): pass
+        async def post(self,url,**kwargs):
+            FakeClient.calls += 1
+            context = json.loads(kwargs["json"]["messages"][1]["content"])["evidence"][0]
+            citation = {"id":"fake","quote":"Unsupported citation quote."}
+            if FakeClient.calls == 2:
+                citation = {"id":context["id"],"quote":context["text"][:40]}
+            return httpx.Response(200,request=httpx.Request("POST",url),json={
+                "choices":[{"message":{"content":json.dumps({
+                    "supported":True,
+                    "answer":"Supported test answer",
+                    "citations":[citation],
+                })}}],
+                "usage":{"prompt_tokens":20,"completion_tokens":12},
+            })
+
+    class FakeHttpx:
+        AsyncClient=FakeClient
+        HTTPError=httpx.HTTPError
+        HTTPStatusError=httpx.HTTPStatusError
+        TimeoutException=httpx.TimeoutException
+    monkeypatch.setattr(llm,"httpx",FakeHttpx)
+
+    response = call(app,"POST","/ask",json={"question":"What is dropout?"})
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Supported test answer"
+    assert response.json()["sources"][0]["page"] == 41
+    assert FakeClient.calls == 2
+    metrics = call(app,"GET","/metrics").json()
+    assert metrics["input_tokens"] == 40
+    assert metrics["output_tokens"] == 24
 

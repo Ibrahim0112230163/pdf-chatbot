@@ -1,9 +1,13 @@
 """Grounded JSON answers through an OpenAI-compatible chat endpoint."""
 import json
+import logging
 import os
 import re
 
 import httpx
+
+
+logger = logging.getLogger(__name__)
 
 
 class ModelError(RuntimeError):
@@ -92,12 +96,15 @@ async def generate(question,hits):
                           {"role":"user","content":json.dumps(dict(question=question,evidence=evidence),ensure_ascii=False)}])
     if os.getenv("LLM_JSON_MODE","true").lower()=="true":
         body["response_format"] = {"type":"json_object"}
-    try:
-        async with httpx.AsyncClient(timeout=float(os.getenv("LLM_TIMEOUT_SECONDS","60"))) as client:
-            response = await client.post(base+"/chat/completions",headers=headers,json=body)
-            response.raise_for_status()
-            result = response.json()
-            payload = json.loads(result["choices"][0]["message"]["content"])
+    usage_totals = {"input_tokens": 0, "output_tokens": 0}
+    usage_complete = True
+    for attempt in range(2):
+        usage_captured = False
+        try:
+            async with httpx.AsyncClient(timeout=float(os.getenv("LLM_TIMEOUT_SECONDS","60"))) as client:
+                response = await client.post(base+"/chat/completions",headers=headers,json=body)
+                response.raise_for_status()
+                result = response.json()
             raw_usage = result.get("usage") or {}
             usage = {
                 name: raw_usage.get(provider_name)
@@ -106,26 +113,46 @@ async def generate(question,hits):
                     ("output_tokens", "completion_tokens"),
                 )
             }
-            usage = {
-                name: value if type(value) is int and value >= 0 else None
-                for name, value in usage.items()
+            usage_captured = all(type(value) is int and value >= 0 for value in usage.values())
+            if usage_captured:
+                for name, value in usage.items():
+                    usage_totals[name] += value
+            else:
+                usage_complete = False
+
+            payload = json.loads(result["choices"][0]["message"]["content"])
+            if isinstance(payload,dict) and "calculation" in payload:
+                from app.calculation_tools import model_calculation
+                answer, sources = model_calculation(payload["calculation"],question,hits)
+            else:
+                answer, sources = validate_answer(payload,hits)
+            reported_usage = usage_totals if usage_complete else {
+                "input_tokens": None,
+                "output_tokens": None,
             }
-        if isinstance(payload,dict) and "calculation" in payload:
-            from app.calculation_tools import model_calculation
-            answer, sources = model_calculation(payload["calculation"],question,hits)
-        else:
-            answer, sources = validate_answer(payload,hits)
-        return answer, sources, usage
-    except httpx.HTTPStatusError as exc:
-        code = exc.response.status_code
-        if code==429:
-            wait = exc.response.headers.get("retry-after","30")
-            wait = min(max(int(float(wait)),1),60) if re.fullmatch(r"\d+(?:\.\d+)?",wait) else 30
-            raise ModelError("Model rate limit reached. Please retry shortly.",429,wait) from exc
-        if code in (401,403):
-            raise ModelError("Model authentication failed. Check the local API key and account access.",503) from exc
-        raise ModelError("The model provider could not complete the request.") from exc
-    except httpx.TimeoutException as exc:
-        raise ModelError("The model provider timed out. Please retry.",504) from exc
-    except (httpx.HTTPError,ValueError,KeyError,TypeError,IndexError) as exc:
-        raise ModelError("The model request failed or returned an invalid grounded answer.") from exc
+            return answer, sources, reported_usage
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            if code==429:
+                wait = exc.response.headers.get("retry-after","30")
+                wait = min(max(int(float(wait)),1),60) if re.fullmatch(r"\d+(?:\.\d+)?",wait) else 30
+                raise ModelError("Model rate limit reached. Please retry shortly.",429,wait) from exc
+            if code in (401,403):
+                raise ModelError("Model authentication failed. Check the local API key and account access.",503) from exc
+            raise ModelError("The model provider could not complete the request.") from exc
+        except httpx.TimeoutException as exc:
+            raise ModelError("The model provider timed out. Please retry.",504) from exc
+        except httpx.HTTPError as exc:
+            usage_complete = False
+            if attempt == 0:
+                logger.warning("Model transport failed; retrying once (%s).",type(exc).__name__)
+                continue
+            raise ModelError("The model provider could not be reached after one retry.") from exc
+        except (ValueError,KeyError,TypeError,IndexError,AttributeError) as exc:
+            if not usage_captured:
+                usage_complete = False
+            if attempt == 0:
+                logger.warning("Model response failed validation; retrying once (%s).",type(exc).__name__)
+                continue
+            raise ModelError("The model request failed or returned an invalid grounded answer after one retry.") from exc
+    raise ModelError("The model request failed after one retry.")

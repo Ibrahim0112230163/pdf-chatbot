@@ -64,6 +64,8 @@ docker run --rm -p 8000:8000 -e ANSWER_MODE=preview -v pdf-chatbot-runtime:/app/
 
 Open **http://localhost:8000/**. For live answers, pass `ANSWER_MODE=openai`, `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` as container environment variables. Add both token-price variables to enable cost estimates. The named volume preserves aggregate metrics across container restarts; chat history remains in each user's browser. Never put API keys in the image or Dockerfile.
 
+The model client retries once when a response is malformed, fails grounding validation, or encounters a transport error. Timeouts, rate limits, authentication failures, and other provider HTTP errors are returned without retrying. Usage metrics sum reported tokens across completed attempts; if usage is unavailable for any attempt, token totals and cost remain unknown.
+
 ## Required API contract
 
 POST /ask takes exactly:
