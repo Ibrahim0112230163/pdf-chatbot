@@ -78,12 +78,14 @@ Example response:
 
 ~~~json
 {
-  "answer":"Reject. Income above 40k → debt ratio above 0.45? Yes (0.5) → Reject.",
+  "answer":"Reject",
   "sources":[
     {"section":"7.1 Decision Trees","page":33,"type":"figure","label":"Figure 7.1.1"}
   ]
 }
 ~~~
+
+Answer wording can vary by model response; the cited evidence should identify the relevant book page or figure.
 
 Sources use **physical PDF pages (1–48)**, not printed chapter-page numbers. Types are text, table, figure and formula. Unnumbered sources have an empty label. Unsupported questions return "I don't know based on this book." and empty sources.
 
@@ -126,7 +128,7 @@ The model must decide whether the retrieved evidence answers the specific questi
 
 General evidence checks reject compound metrics absent from the retrieved text and exact measurements requested from approximate figure descriptions. They fix two observed failures, but can conservatively refuse some answerable questions. The model receives no browsing tool.
 
-Supported Python calculations include the house-price example, medical-test Bayes updates, sigmoid, gradient descent, fraud precision/recall, and loan-tree traversal. A deterministic parser handles common requests. For paraphrases, the LLM can select an allowlisted calculator and numeric arguments. Every supplied argument must occur in the question, with explicit percentage conversion allowed; the corresponding formula must have been retrieved. The model cannot change stored coefficients or execute code.
+Supported Python calculations include the house-price example, medical-test Bayes updates, sigmoid, gradient descent, and fraud precision/recall. The loan decision-tree question is answered by the configured LLM from the retrieved Figure 7.1.1 evidence; it does not use a question-specific Python branch. A deterministic parser handles common numeric requests. For paraphrases, the LLM can select an allowlisted calculator and numeric arguments. Every supplied argument must occur in the question, with explicit percentage conversion allowed; the corresponding formula must have been retrieved. The model cannot change stored coefficients or execute code.
 
 Calculations display substitutions, units and results. Money uses Decimal. The book's medical-test rates and fraud total are used only as explicit default model parameters, and answers state them. Arbitrary formulas, alternate units, missing-input inference and multi-scenario requests remain unsupported.
 

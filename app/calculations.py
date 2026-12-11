@@ -78,27 +78,5 @@ def calculation(question: str, hits: list[dict]):
                     return result("I don't know: the supplied counts do not define valid precision and recall.",None)
                 return result(f"Using {positive:g} total fraudulent cases from the book's example: precision = {tp:g}/{flagged:g} = {100*tp/flagged:.2f}%; recall = {tp:g}/{positive:g} = {100*tp/positive:.2f}%.",source)
 
-    if "loan" in q and any(w in q for w in ("approve", "reject", "decision")):
-        source = next((h for h in hits if h["label"] == "Figure 7.1.1"),None)
-        if source:
-            high = None
-            if re.search(r"income\s+(?:not above|below|at most)\s+40k",q):
-                high = False
-            elif re.search(r"income\s+above\s+40k",q):
-                high = True
-            elif income := re.search(r"income\s*(?:of|is|=)?\s*\$?"+NUMBER+r"\s*(k)?",q):
-                high = float(income[1]) * (1000 if income[2] else 1) > 40000
-            if high is True:
-                debt = re.search(r"debt ratio\s*(?:of|is|=)?\s*"+NUMBER,q)
-                if debt:
-                    value = float(debt[1])
-                    decision = "Reject" if value > .45 else "Approve"
-                    return result(f"{decision}. Income above 40k → debt ratio above 0.45? {'Yes' if value>.45 else 'No'} ({value:g}) → {decision}.",source)
-            elif high is False:
-                if "no guarantor" in q or "without a guarantor" in q:
-                    return result("Reject. Income is not above 40k → has guarantor? No → Reject.",source)
-                if "has a guarantor" in q or "with a guarantor" in q or "has guarantor" in q:
-                    return result("Approve. Income is not above 40k → has guarantor? Yes → Approve.",source)
-            return result("I don't know: following the loan tree requires income and either debt ratio (income above 40k) or guarantor status.",None)
     return None
 

@@ -44,16 +44,48 @@ def test_house_calculation_and_api_contract(app):
     assert data["sources"] == [{"section":"3.2 Fitting by Least Squares","page":16,"type":"formula","label":""}]
 
 
-@pytest.mark.parametrize("question,expected",[
-    ("Loan tree: income above 40k, debt ratio 0.5. Approve?","Reject."),
-    ("Loan tree: income above 40k, debt ratio 0.45. Approve?","Approve."),
-    ("Loan decision: income 40k, has a guarantor. Approve?","Approve."),
-    ("Loan decision: income 30k, no guarantor. Approve?","Reject."),
-    ("Loan tree: income above 40k. Approve?","I don't know"),
-])
-def test_tree_branch_boundaries(app,question,expected):
-    response = call(app,"POST","/ask",json={"question":question}).json()
-    assert response["answer"].startswith(expected)
+def test_loan_tree_answer_uses_grounded_llm(app,monkeypatch):
+    import app.llm as llm
+    monkeypatch.setenv("ANSWER_MODE","openai")
+    monkeypatch.setenv("LLM_MODEL","test-model")
+
+    class FakeClient:
+        calls = 0
+        request_body = None
+        def __init__(self,**kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): pass
+        async def post(self,url,**kwargs):
+            FakeClient.calls += 1
+            FakeClient.request_body = kwargs["json"]
+            user_message = json.loads(kwargs["json"]["messages"][1]["content"])
+            figure = next(item for item in user_message["evidence"] if item["label"]=="Figure 7.1.1")
+            return httpx.Response(200,request=httpx.Request("POST",url),json={
+                "choices":[{"message":{"content":json.dumps({
+                    "supported":True,
+                    "answer":"Reject: the debt ratio 0.5 is above the figure's 0.45 threshold.",
+                    "citations":[{"id":figure["id"],"quote":figure["text"][:80]}],
+                })}}],
+                "usage":{"prompt_tokens":120,"completion_tokens":18},
+            })
+
+    class FakeHttpx:
+        AsyncClient=FakeClient
+        HTTPError=httpx.HTTPError
+        HTTPStatusError=httpx.HTTPStatusError
+        TimeoutException=httpx.TimeoutException
+    monkeypatch.setattr(llm,"httpx",FakeHttpx)
+
+    response = call(app,"POST","/ask",json={
+        "question":"Loan tree: income above 40k, debt ratio 0.5. Approve?",
+    })
+
+    assert response.status_code == 200
+    assert response.json()["answer"].startswith("Reject:")
+    assert response.json()["sources"][0]["label"] == "Figure 7.1.1"
+    assert response.json()["sources"][0]["page"] == 33
+    assert FakeClient.calls == 1
+    assert "Loan tree: income above 40k" in FakeClient.request_body["messages"][1]["content"]
 
 
 def test_missing_index(tmp_path):

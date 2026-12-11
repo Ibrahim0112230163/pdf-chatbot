@@ -1,8 +1,12 @@
 # Current verification status
 
-At the earlier hybrid-search milestone, the project passed **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. The expanded chat-feature suite now passes **56 automated tests**; this does not change the preview-evaluation limits below. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
+At the earlier hybrid-search milestone, the project passed **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. The expanded chat-feature suite passed **56 automated tests**; this does not change the preview-evaluation limits below. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
 
-Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The local readiness recheck on 11 December 2026 also passed all 56 tests, 28/28 preview evidence checks, the HTTP smoke check and `pip check`. The additional chat-feature tests cover the browser entry point, answer streaming, figure/citation payloads, response timing, provider token usage and configured/unknown cost estimates.
+The historical preview results are saved in `tests/evaluation_hybrid_preview.json`. They are evidence and deterministic-calculation checks, **not live LLM answer accuracy**, and predate the loan-tree routing change below. The local readiness recheck on 11 December 2026 passed all 56 tests, 28/28 preview evidence checks, the HTTP smoke check and `pip check`. The additional chat-feature tests cover the browser entry point, answer streaming, figure/citation payloads, response timing, provider token usage and configured/unknown cost estimates.
+
+## Current loan-tree routing check — 11 December 2026
+
+The question-specific Python loan-tree branch has been removed. The current test suite passes **53 tests**; a mocked-provider regression test confirms the loan question and retrieved Figure 7.1.1 evidence are sent through the LLM answer path and its citation is validated. One live engine check returned “Reject” with a citation to Figure 7.1.1, PDF page 33, in 2.28 seconds. This is one live question, not a broad accuracy evaluation.
 
 ## Live model check — 11 December 2026
 
@@ -67,11 +71,11 @@ A real local HTTP smoke check also passed for `/health`, `/docs`, the house-pric
 
 | ID | Question | Expected answer/evidence | Citation | Result |
 |---|---|---|---|---|
-| figure1 | Loan tree: income above 40k, debt ratio 0.5. Approve? | Reject via the debt-ratio-above-0.45 branch. | PDF p. 33, Figure 7.1.1 | Pass |
+| figure1 | Loan tree: income above 40k, debt ratio 0.5. Approve? | Reject via the debt-ratio-above-0.45 branch. | PDF p. 33, Figure 7.1.1 | Pass (prior hardcoded path; not LLM verification) |
 | figure2 | Figure 8.1.1: how many input units, hidden units and outputs? | 3 inputs, 4 units in each of two hidden layers, 2 outputs. | PDF p. 39, Figure 8.1.1 | Pass |
 | figure3 | In Figure 5.3.1, which classifier has higher AUC? | k-NN with k=15 has 0.95, versus logistic regression's 0.86. | PDF p. 27, Figure 5.3.1 | Pass |
 | figure4 | Figure 3.3.1: which polynomial degree overfits? | Degree 12; degree 1 underfits and degree 3 fits well. | PDF p. 17, Figure 3.3.1 | Pass |
-| figure5 | Loan decision: income 40k, has a guarantor. Approve? | Approve via guarantor branch; 40k is not above 40k. | PDF p. 33, Figure 7.1.1 | Pass |
+| figure5 | Loan decision: income 40k, has a guarantor. Approve? | Approve via guarantor branch; 40k is not above 40k. | PDF p. 33, Figure 7.1.1 | Pass (prior hardcoded path; not LLM verification) |
 
 ## Calculation questions
 
