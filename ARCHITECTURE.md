@@ -1,5 +1,7 @@
 # Architecture
 
+For a two-level architecture diagram and component inventory, see [architecture-diagram.md](./.github/modernize/assessment/engines/facts/architecture-diagram.md).
+
 ~~~mermaid
 flowchart TD
   PDF[Reference PDF and verified hash] --> PARSE[PyMuPDF text, headings, captions, geometry]
