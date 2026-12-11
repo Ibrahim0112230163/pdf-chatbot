@@ -1,0 +1,16 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.py[cod]
+.env
+.github
+artifacts
+tests
+runtime
+data/index
+data/pages
+data/figures
+data/chunks.json
+data/manifest.json
+data/model_cache

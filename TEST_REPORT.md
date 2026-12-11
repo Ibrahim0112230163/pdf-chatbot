@@ -1,8 +1,8 @@
 # Current verification status
 
-The hybrid-search update passes **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
+At the earlier hybrid-search milestone, the project passed **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. The expanded chat-feature suite now passes **56 automated tests**; this does not change the preview-evaluation limits below. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
 
-Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The local readiness recheck on 11 December 2026 also passed all 50 tests, 28/28 preview evidence checks, the HTTP smoke check and `pip check`.
+Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The local readiness recheck on 11 December 2026 also passed all 56 tests, 28/28 preview evidence checks, the HTTP smoke check and `pip check`. The additional chat-feature tests cover the browser entry point, answer streaming, figure/citation payloads, response timing, provider token usage and configured/unknown cost estimates.
 
 ## Live model check — 11 December 2026
 

@@ -96,11 +96,26 @@ async def generate(question,hits):
         async with httpx.AsyncClient(timeout=float(os.getenv("LLM_TIMEOUT_SECONDS","60"))) as client:
             response = await client.post(base+"/chat/completions",headers=headers,json=body)
             response.raise_for_status()
-            payload = json.loads(response.json()["choices"][0]["message"]["content"])
+            result = response.json()
+            payload = json.loads(result["choices"][0]["message"]["content"])
+            raw_usage = result.get("usage") or {}
+            usage = {
+                name: raw_usage.get(provider_name)
+                for name, provider_name in (
+                    ("input_tokens", "prompt_tokens"),
+                    ("output_tokens", "completion_tokens"),
+                )
+            }
+            usage = {
+                name: value if type(value) is int and value >= 0 else None
+                for name, value in usage.items()
+            }
         if isinstance(payload,dict) and "calculation" in payload:
             from app.calculation_tools import model_calculation
-            return model_calculation(payload["calculation"],question,hits)
-        return validate_answer(payload,hits)
+            answer, sources = model_calculation(payload["calculation"],question,hits)
+        else:
+            answer, sources = validate_answer(payload,hits)
+        return answer, sources, usage
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
         if code==429:

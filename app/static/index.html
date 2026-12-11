@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Machine Learning Essentials — PDF Chat</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Chat history">
+      <a class="brand" href="/" aria-label="PDF Chat home">
+        <span class="brand-mark">B</span>
+        <span>Bookwise<small>PDF assistant</small></span>
+      </a>
+      <button id="new-chat" class="new-chat" type="button">＋ New chat</button>
+      <div class="history-heading">YOUR CHATS</div>
+      <nav id="history" class="history-list" aria-label="Previous chats"></nav>
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span id="mode-label">Checking service…</span>
+      </div>
+    </aside>
+    <main class="main-panel">
+      <header class="topbar">
+        <div><span class="eyebrow">MACHINE LEARNING ESSENTIALS</span><h1>Ask the book</h1></div>
+        <a class="metrics-link" href="/metrics" target="_blank" rel="noreferrer">Usage metrics ↗</a>
+      </header>
+      <section id="messages" class="messages" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <div class="welcome-icon">✳</div>
+          <p class="eyebrow">YOUR READING COMPANION</p>
+          <h2>Make the book easier to explore.</h2>
+          <p>Ask a question about Machine Learning Essentials. Answers are grounded in the book and include page references.</p>
+          <div class="suggestions">
+            <button type="button">Which algorithms are slow to scale to big data?</button>
+            <button type="button">Does ridge regression set weights to exactly zero?</button>
+            <button type="button">House-price model: 70 m², 5 years old. Price?</button>
+          </div>
+        </div>
+      </section>
+      <form id="chat-form" class="composer">
+        <label class="sr-only" for="question">Ask a question about the book</label>
+        <textarea id="question" rows="1" maxlength="2000" placeholder="Ask anything about the book…" required></textarea>
+        <div class="composer-footer">
+          <span>Answers are limited to the reference book.</span>
+          <button id="send" class="send-button" type="submit" aria-label="Send message">↑</button>
+        </div>
+      </form>
+      <p class="privacy-note">Chat history is stored in this browser only.</p>
+    </main>
+  </div>
+  <script src="/static/chat.js" defer></script>
+</body>
+</html>

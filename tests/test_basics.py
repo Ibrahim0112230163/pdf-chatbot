@@ -20,10 +20,10 @@ def call(app,method,path,**kwargs):
 
 
 @pytest.fixture
-def app(monkeypatch):
+def app(monkeypatch, tmp_path):
     monkeypatch.setenv("ANSWER_MODE","preview")
     monkeypatch.setenv("RETRIEVAL_MODE","lexical")
-    return create_app()
+    return create_app(metrics_path=tmp_path / "metrics.sqlite3")
 
 
 @pytest.mark.parametrize("question",["","  ",None,123,"x"*2001])
@@ -170,7 +170,8 @@ def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
                 raise httpx.ReadTimeout("provider timeout")
             context = json.loads(kwargs["json"]["messages"][1]["content"])["evidence"][0]
             return httpx.Response(200,request=httpx.Request("POST",url),json={
-                "choices":[{"message":{"content":json.dumps({"supported":True,"answer":"Supported test answer","citations":[{"id":context["id"],"quote":context["text"][:40]}]})}}]})
+                "choices":[{"message":{"content":json.dumps({"supported":True,"answer":"Supported test answer","citations":[{"id":context["id"],"quote":context["text"][:40]}]})}}],
+                "usage":{"prompt_tokens":20,"completion_tokens":12}})
 
     class FakeHttpx:
         AsyncClient=FakeClient
@@ -181,6 +182,9 @@ def test_llm_valid_citation_and_provider_timeout(app,monkeypatch):
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 200
     assert response.json()["sources"][0]["page"] == 41
+    metrics = call(app,"GET","/metrics").json()
+    assert metrics["input_tokens"] == 20
+    assert metrics["output_tokens"] == 12
     FakeClient.fail = True
     response = call(app,"POST","/ask",json={"question":"What is dropout?"})
     assert response.status_code == 504

@@ -2,7 +2,7 @@
 
 A Python/FastAPI chatbot for the supplied **Machine Learning Essentials** book. It combines structured tables, searchable figure descriptions, semantic retrieval, cited LLM responses and Python calculations.
 
-**Current status (11 December 2026):** the local pipeline passes 50 tests and 28/28 preview evidence checks. Groq is configured locally, and `scripts.check_model` passed with `openai/gpt-oss-120b`, answering a supervised-learning question with a citation to section 1.3, PDF page 6. **The full 34-question live-answer evaluation and manual review are still pending.** This is not yet a complete, verified internship submission.
+**Current status (11 December 2026):** the local pipeline passes 56 tests and 28/28 preview evidence checks. Groq is configured locally, and `scripts.check_model` passed with `openai/gpt-oss-120b`, answering a supervised-learning question with a citation to section 1.3, PDF page 6. **The full 34-question live-answer evaluation and manual review are still pending.** This is not yet a complete, verified internship submission.
 
 ## Set up the model on this computer
 
@@ -27,7 +27,9 @@ The key entry is hidden. Settings are written to local .env, which Git ignores. 
 .\scripts\run.ps1
 ~~~
 
-Open **http://127.0.0.1:8000/docs**, expand **POST /ask**, click **Try it out**, and enter a question. Stop the server with Ctrl+C. Restart it after editing model settings.
+Open **http://127.0.0.1:8000/** for the chat page, or **http://127.0.0.1:8000/docs** to call the API directly. Stop the server with Ctrl+C. Restart it after editing model settings.
+
+The chat page streams each validated answer, shows cited figure images beside the answer, and keeps chat history in that browser's local storage. Conversation text is not sent to the server for persistence. The `/metrics` page reports aggregate request latency and provider token usage; it never stores questions or answers. Cost estimates are shown only when the provider supplies token usage and both `LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION` are configured with the provider's current USD prices. Otherwise cost is reported as unknown, not zero. Set both variables in `.env`; do not rely on default/hard-coded rates.
 
 Groq's free plan has request and token limits; check your account's current limits. No paid plan or billing change has been enabled by this project. Provider references: [quickstart](https://console.groq.com/docs/quickstart), [compatibility](https://console.groq.com/docs/openai), [rate limits](https://console.groq.com/docs/rate-limits).
 
@@ -45,9 +47,22 @@ python -m venv .venv
 
 On Linux/macOS, use .venv/bin/python and create .env from .env.example manually instead of using the PowerShell configuration script. Launch with python -m uvicorn app.main:app --host 127.0.0.1 --port 8000.
 
-Ingestion downloads a small BGE embedding model on first use. Query embeddings then run locally from the cached files; no embedding API key is needed. The current Windows build was installed into a fresh isolated virtual environment and checked for dependency conflicts. Linux and container installation have not been tested.
+Ingestion downloads a small BGE embedding model on first use. Query embeddings then run locally from the cached files; no embedding API key is needed. The current Windows build was installed into a fresh isolated virtual environment and checked for dependency conflicts. Linux installation has not been tested.
 
 To use the offline excerpt preview, set ANSWER_MODE=preview. To skip the embedding download entirely, ingest with --lexical-only and set RETRIEVAL_MODE=lexical. Preview excerpts are not LLM-generated answers.
+
+## Docker
+
+Docker builds install the locked Python dependencies and build the semantic index inside the image. The first build needs internet access to download the embedding model and may take several minutes.
+
+The Docker build has not yet been executed in this environment, so verify it before relying on the image.
+
+~~~powershell
+docker build -t pdf-chatbot .
+docker run --rm -p 8000:8000 -e ANSWER_MODE=preview -v pdf-chatbot-runtime:/app/runtime pdf-chatbot
+~~~
+
+Open **http://localhost:8000/**. For live answers, pass `ANSWER_MODE=openai`, `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` as container environment variables. Add both token-price variables to enable cost estimates. The named volume preserves aggregate metrics across container restarts; chat history remains in each user's browser. Never put API keys in the image or Dockerfile.
 
 ## Required API contract
 
@@ -77,7 +92,7 @@ Try these:
 - House-price model: 70 m², 5 years old. Price?
 - What is the exact validation loss at epoch 70 in Figure 5.5.1?
 
-GET /health reports the answer mode and retrieval configuration. GET /figures/Figure_7.1.1.png displays the rendered tree. Questions must be nonblank strings of at most 2,000 characters. Error codes: 422 invalid input, 503 unavailable index/configuration/authentication, 429 provider rate limit, 504 provider timeout, 502 invalid model output or other provider failure. Provider credentials and raw error bodies are not returned.
+GET /health reports the answer mode and retrieval configuration. GET /figures/Figure_7.1.1.png displays the rendered tree. POST /ask/stream emits server-sent events for a validated answer and its citations; answer text is not released before the existing evidence/citation validation completes. GET /metrics reports request counts, average latency, aggregate token usage and any configured estimated costs. Questions must be nonblank strings of at most 2,000 characters. Error codes for POST /ask: 422 invalid input, 503 unavailable index/configuration/authentication, 429 provider rate limit, 504 provider timeout, 502 invalid model output or other provider failure. Provider credentials and raw error bodies are not returned.
 
 ## Extraction and chunking
 
