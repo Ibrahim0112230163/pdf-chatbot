@@ -2,7 +2,7 @@
 
 A Python/FastAPI chatbot for the supplied **Machine Learning Essentials** book. It combines structured tables, searchable figure descriptions, semantic retrieval, cited LLM responses and Python calculations.
 
-**Current status:** the local pipeline passes 50 tests and 28/28 preview evidence checks. Groq configuration is prepared, but **a real API key and live-answer evaluation are still pending**. This is not yet a complete, verified internship submission.
+**Current status (11 December 2026):** the local pipeline passes 50 tests and 28/28 preview evidence checks. Groq is configured locally, and `scripts.check_model` passed with `openai/gpt-oss-120b`, answering a supervised-learning question with a citation to section 1.3, PDF page 6. **The full 34-question live-answer evaluation and manual review are still pending.** This is not yet a complete, verified internship submission.
 
 ## Set up the model on this computer
 
@@ -118,10 +118,12 @@ Calculations display substitutions, units and results. Money uses Decimal. The b
 ~~~powershell
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m scripts.smoke
+$env:ANSWER_MODE = 'preview'
 .\.venv\Scripts\python.exe -m scripts.evaluate
+Remove-Item Env:ANSWER_MODE
 ~~~
 
-The last command measures **preview evidence coverage**, not complete answer accuracy. After configuring a real model:
+The preview evaluation measures **evidence coverage**, not complete answer accuracy. The temporary PowerShell override keeps it in preview mode even when `.env` configures a live model; removing the override lets subsequent commands load the mode from `.env`. To evaluate real model answers:
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m scripts.evaluate_answers --delay 30
@@ -133,10 +135,10 @@ The live evaluator has 34 questions, handles rate-limit retries, saves each actu
 
 The repository exists and its visibility was verified as **private**. Before submission:
 
-1. Supply the local model key and run/review real answers.
+1. Run the full 34-question live-answer evaluation and manually review the saved responses; local key setup and the one-question live check are complete.
 2. Address any failures and update the live test report.
 3. Review the implementation and [AI_USAGE.md](AI_USAGE.md) yourself.
 4. Grant the hiring team repository access using their GitHub usernames.
 5. Record the required 3–5 minute video; [DEMO_GUIDE.md](DEMO_GUIDE.md) supplies the outline.
 
-No live-model success, reviewer invitation or completed video is claimed yet.
+One live-model answer has been verified. Full live-answer accuracy, reviewer access and a completed video are not yet verified.

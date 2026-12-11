@@ -2,7 +2,18 @@
 
 The hybrid-search update passes **50 automated tests**, **28/28 preview evidence checks**, and the real local HTTP smoke check. A fresh Windows virtual environment was installed from dependencies; pip check reports no broken requirements.
 
-Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The Groq configuration helper and a separate 34-question live-answer evaluator are ready; a provider key is still required before they can be validated against a real model. Run `python -m scripts.evaluate_answers` after configuration and manually review its saved answers.
+Results are saved in `tests/evaluation_hybrid_preview.json`. These are evidence and deterministic-calculation checks, **not live LLM answer accuracy**. The local readiness recheck on 11 December 2026 also passed all 50 tests, 28/28 preview evidence checks, the HTTP smoke check and `pip check`.
+
+## Live model check — 11 December 2026
+
+The applicant configured Groq locally and approved sending the test question and relevant book excerpts to the provider. `python -m scripts.check_model` completed successfully (exit code 0) using `openai/gpt-oss-120b`.
+
+- **Question:** What is supervised learning?
+- **Actual answer:** "Supervised learning is learning from labelled data: the algorithm sees examples together with their correct targets and learns a mapping from features to targets that can be applied to new, unlabelled cases."
+- **Source:** section `1.3 Types of Learning`, physical PDF page `6`, type `text`, empty label.
+- **Result:** the live request returned a grounded answer and passed the adapter's citation and evidence-quote validation.
+
+This verifies one live answer and the provider connection. It is not a full accuracy evaluation, and the check calls the engine directly rather than the HTTP endpoint. The separate HTTP smoke check runs in preview mode. The **34-question live-answer evaluation and manual review remain pending**. Run `python -m scripts.evaluate_answers --delay 30`, inspect the saved responses against the PDF, and document any failures before submission. Credentials remain in the ignored local `.env` file.
 
 Both phase-1 refusal failures now pass general checks for unsupported compound metrics and exact measurements from approximate chart descriptions. Semantic ranking initially caused a short Laplace-smoothing summary to outrank its definition; preserving the definition boost after score blending corrected this regression. Numerical tests also cover scientific notation, rates written before parameter names, invented model inputs and missing formula evidence.
 
@@ -12,7 +23,7 @@ The tests are development checks, not an independent held-out accuracy estimate.
 
 # Test report — offline baseline
 
-The current implementation runs in `ANSWER_MODE=preview`. **No live LLM has been configured or evaluated.** These results measure whether the preview returns the expected evidence or Python result with the correct citation. They do not measure the accuracy of a complete LLM answer. Returning a whole comparison table passes an evidence check even though the reader must still interpret its rows.
+At the time of this historical baseline, the implementation ran in `ANSWER_MODE=preview` and no live LLM had been configured or evaluated. These results measure whether the preview returns the expected evidence or Python result with the correct citation. They do not measure the accuracy of a complete LLM answer. Returning a whole comparison table passes an evidence check even though the reader must still interpret its rows. See the current verification status above for subsequent checks.
 
 ## Results
 
@@ -106,4 +117,4 @@ During extraction review, figure crops were also corrected after they clipped la
 
 Run `python -m scripts.ingest`, `python -m pytest -q`, then `python -m scripts.evaluate`. The evaluator writes actual responses to `artifacts/evaluation.json`. It checks expected terms, numeric results and cited pages/labels; a human must assess complete answer correctness, false-premise correction and unsupported claims after a model is configured.
 
-Next evaluation should use unseen paraphrases, questions requiring multiple chunks, ambiguous quantities, missing inputs, unsupported named models and deliberate instruction injection. The current model adapter has mock tests only. No live-model performance, clean-install result, private repository delivery or demo video is claimed here.
+At the baseline stage, the next evaluation was intended to use unseen paraphrases, questions requiring multiple chunks, ambiguous quantities, missing inputs, unsupported named models and deliberate instruction injection. The adapter then had mock tests only. No live-model performance, clean-install result, private repository delivery or demo video was claimed by that baseline; later verification is recorded at the top of this report.

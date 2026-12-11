@@ -33,4 +33,4 @@ The answer engine first applies conservative evidence checks and common calculat
 
 FastAPI exposes /ask, /health, /docs and allowlisted figure images. Provider rate limits, authentication failures, timeouts and malformed outputs receive distinct controlled errors. API keys stay in environment variables or the ignored .env file.
 
-Citation matching is not an entailment proof, and semantic similarity is not evidence that a passage answers a question. The live evaluation must still assess those weaknesses. At this stage the adapter is tested with mock transports, while live provider credentials are pending.
+Citation matching is not an entailment proof, and semantic similarity is not evidence that a passage answers a question. The live evaluation must still assess those weaknesses. The adapter has mock-transport tests and, as of 11 December 2026, one successful live check using Groq's `openai/gpt-oss-120b`, with a supervised-learning answer citing section 1.3, PDF page 6. The full 34-question live-answer evaluation and manual review remain pending.
